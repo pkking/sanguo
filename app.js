@@ -1,0 +1,518 @@
+/* 三国小英雄 · 游戏逻辑（无依赖，纯静态） */
+(function () {
+  'use strict';
+
+  var DATA = window.SANGUO_DATA;
+  var STORAGE_KEY = 'sanguo-progress-v1';
+  var app = document.getElementById('app');
+
+  var SUBJECT_LABEL = { math: '数学', chinese: '语文', english: '英语' };
+
+  var progress = loadProgress();
+  var view = { name: 'home' };
+  var quiz = null;
+
+  /* ---------- 存储 ---------- */
+
+  function loadProgress() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object' && parsed.completed) return parsed;
+    } catch (e) { /* 忽略损坏数据 */ }
+    return { completed: {} };
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch (e) { /* 隐私模式等情况下忽略 */ }
+  }
+
+  function isUnlocked(index) {
+    if (index === 0) return true;
+    return !!progress.completed[DATA.chapters[index - 1].id];
+  }
+
+  /* ---------- 声音 ---------- */
+
+  var audioCtx = null;
+
+  function getAudioCtx() {
+    if (audioCtx) return audioCtx;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { audioCtx = new Ctx(); } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+
+  function playTones(freqs, dur) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    var t = ctx.currentTime;
+    freqs.forEach(function (f, i) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      var start = t + i * dur * 0.85;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    });
+  }
+
+  function playCorrect() { playTones([523.25, 659.25, 783.99], 0.16); }
+  function playWrong() { playTones([246.94, 196.0], 0.22); }
+  function playWin() { playTones([523.25, 659.25, 783.99, 1046.5], 0.2); }
+
+  /* ---------- 朗读 ---------- */
+
+  function speak(text, lang) {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = lang || 'zh-CN';
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ---------- 工具 ---------- */
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function completedCount() {
+    return DATA.chapters.filter(function (c) { return progress.completed[c.id]; }).length;
+  }
+
+  /* ---------- 视图切换 ---------- */
+
+  function render() {
+    if (view.name === 'home') renderHome();
+    else if (view.name === 'story') renderStory(view.chapterIndex);
+    else if (view.name === 'quiz') renderQuiz();
+    else if (view.name === 'reward') renderReward(view.chapterIndex);
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() {
+    quiz = null;
+    view = { name: 'home' };
+    render();
+  }
+
+  function goStory(index) {
+    view = { name: 'story', chapterIndex: index };
+    render();
+  }
+
+  /* ---------- 首页 ---------- */
+
+  function renderHome() {
+    var done = completedCount();
+    var total = DATA.chapters.length;
+    var html = '' +
+      '<header class="hero">' +
+        '<div class="hero-emoji">🏮</div>' +
+        '<h1>' + esc(DATA.title) + '</h1>' +
+        '<p class="subtitle">' + esc(DATA.subtitle) + '</p>' +
+        '<div class="progress-bar"><span style="width:' + (done / total * 100) + '%"></span></div>' +
+        '<p class="progress-text">已收集英雄卡：' + done + ' / ' + total + '</p>' +
+      '</header>' +
+      '<main class="chapter-list">';
+
+    DATA.chapters.forEach(function (ch, i) {
+      var unlocked = isUnlocked(i);
+      var finished = !!progress.completed[ch.id];
+      var status = finished ? '已完成 · 点我再玩一次' : (unlocked ? '开始闯关' : '先通过上一关');
+      html += '' +
+        '<button class="chapter-card' + (unlocked ? '' : ' locked') + (finished ? ' done' : '') + '"' +
+        ' data-action="open-chapter" data-index="' + i + '"' + (unlocked ? '' : ' disabled') + '>' +
+          '<span class="chapter-num">' + (i + 1) + '</span>' +
+          '<span class="chapter-emoji">' + esc(ch.emoji) + '</span>' +
+          '<span class="chapter-info">' +
+            '<span class="chapter-title">' + esc(ch.title) + '</span>' +
+            '<span class="chapter-status">' + (unlocked ? status : '🔒 ' + status) + '</span>' +
+          '</span>' +
+          (finished ? '<span class="chapter-check">✅</span>' : '') +
+        '</button>';
+    });
+
+    html += '</main>' +
+      '<footer class="footer">' +
+        '<p>答对题目，帮三国英雄过关！</p>' +
+      '</footer>';
+
+    app.innerHTML = html;
+
+    app.querySelectorAll('[data-action="open-chapter"]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = Number(btn.getAttribute('data-index'));
+        if (isUnlocked(i)) goStory(i);
+      });
+    });
+  }
+
+  /* ---------- 故事页 ---------- */
+
+  function renderStory(index) {
+    var ch = DATA.chapters[index];
+    var html = '' +
+      '<header class="topbar">' +
+        '<button class="btn-ghost" data-action="home">← 返回</button>' +
+        '<span class="topbar-title">第 ' + (index + 1) + ' 关 · ' + esc(ch.title) + '</span>' +
+        '<span class="topbar-spacer"></span>' +
+      '</header>' +
+      '<main class="story-page">' +
+        '<div class="story-card">' +
+          '<div class="story-emoji">' + esc(ch.emoji) + '</div>' +
+          '<h2>' + esc(ch.title) + '</h2>' +
+          '<p class="story-text">' + esc(ch.story) + '</p>' +
+          '<button class="btn-speak" data-action="speak-story">🔊 听故事</button>' +
+        '</div>' +
+        '<div class="story-tip">' +
+          '<span>🎯 本关共 ' + ch.questions.length + ' 题：' +
+            countBySubject(ch.questions) + '</span>' +
+        '</div>' +
+        '<button class="btn-primary btn-big" data-action="start-quiz">出发！开始答题 🚀</button>' +
+      '</main>';
+
+    app.innerHTML = html;
+
+    app.querySelector('[data-action="home"]').addEventListener('click', goHome);
+    app.querySelector('[data-action="speak-story"]').addEventListener('click', function () {
+      speak(ch.story, 'zh-CN');
+    });
+    app.querySelector('[data-action="start-quiz"]').addEventListener('click', function () {
+      startQuiz(index);
+    });
+  }
+
+  function countBySubject(questions) {
+    var c = { math: 0, chinese: 0, english: 0 };
+    questions.forEach(function (q) { c[q.subject] = (c[q.subject] || 0) + 1; });
+    return Object.keys(c).filter(function (k) { return c[k]; }).map(function (k) {
+      return SUBJECT_LABEL[k] + ' ' + c[k] + ' 题';
+    }).join(' · ');
+  }
+
+  /* ---------- 答题 ---------- */
+
+  function startQuiz(chapterIndex) {
+    var ch = DATA.chapters[chapterIndex];
+    quiz = {
+      chapterIndex: chapterIndex,
+      index: 0,
+      questions: ch.questions,
+      solved: 0,
+      feedback: null,      // null | 'correct' | 'wrong'
+      wrongOptions: {},
+      spell: null,
+      hintShown: false
+    };
+    view = { name: 'quiz' };
+    render();
+  }
+
+  function currentQuestion() {
+    return quiz.questions[quiz.index];
+  }
+
+  function setupSpell(q) {
+    var letters = q.word.toLowerCase().split('');
+    var tiles = shuffle(letters);
+    // 避免洗牌后正好就是答案顺序
+    if (tiles.join('') === letters.join('') && letters.length > 1) {
+      tiles = shuffle(tiles);
+    }
+    quiz.spell = { tiles: tiles, picked: [] };
+  }
+
+  function renderQuiz() {
+    var q = currentQuestion();
+    var ch = DATA.chapters[quiz.chapterIndex];
+    var total = quiz.questions.length;
+    var pct = Math.round(quiz.index / total * 100);
+
+    var dots = '';
+    for (var i = 0; i < total; i++) {
+      var cls = i < quiz.index ? 'dot done' : (i === quiz.index ? 'dot now' : 'dot');
+      dots += '<span class="' + cls + '"></span>';
+    }
+
+    var html = '' +
+      '<header class="topbar">' +
+        '<button class="btn-ghost" data-action="quit">← 退出</button>' +
+        '<span class="topbar-title">' + esc(ch.title) + '</span>' +
+        '<span class="topbar-spacer">' + (quiz.index + 1) + ' / ' + total + '</span>' +
+      '</header>' +
+      '<div class="progress-bar thin"><span style="width:' + pct + '%"></span></div>' +
+      '<main class="quiz-page">' +
+        '<div class="dots">' + dots + '</div>' +
+        '<div class="question-card">' +
+          '<span class="subject-badge ' + q.subject + '">' + SUBJECT_LABEL[q.subject] + '</span>' +
+          '<h2 class="question-prompt">' + esc(q.prompt) + '</h2>' +
+          (q.speak ? '<button class="btn-speak small" data-action="speak-question">🔊 听一听</button>' : '') +
+          '<div class="answer-area" id="answer-area"></div>' +
+          '<div class="feedback" id="feedback"></div>' +
+          '<div class="hint" id="hint"></div>' +
+        '</div>' +
+        '<div class="quiz-actions" id="quiz-actions"></div>' +
+      '</main>';
+
+    app.innerHTML = html;
+
+    app.querySelector('[data-action="quit"]').addEventListener('click', goHome);
+    var speakBtn = app.querySelector('[data-action="speak-question"]');
+    if (speakBtn) {
+      speakBtn.addEventListener('click', function () {
+        speak(q.speak, q.subject === 'english' ? 'en-US' : 'zh-CN');
+      });
+    }
+
+    if (q.type === 'choice') renderChoice(q);
+    else renderSpell(q);
+  }
+
+  function renderChoice(q) {
+    var area = document.getElementById('answer-area');
+    area.className = 'answer-area choices';
+    area.innerHTML = '';
+
+    q.options.forEach(function (opt) {
+      var btn = document.createElement('button');
+      btn.className = 'option';
+      btn.textContent = opt;
+      if (quiz.feedback === 'correct' && opt === q.answer) btn.classList.add('correct');
+      if (quiz.wrongOptions[opt]) btn.classList.add('wrong');
+      if (quiz.feedback === 'correct') btn.disabled = true;
+      btn.addEventListener('click', function () { onChoose(q, opt, btn); });
+      area.appendChild(btn);
+    });
+  }
+
+  function onChoose(q, opt, btn) {
+    if (quiz.feedback === 'correct') return;
+
+    if (opt === q.answer) {
+      quiz.feedback = 'correct';
+      quiz.solved += 1;
+      btn.classList.add('correct');
+      app.querySelectorAll('.option').forEach(function (b) { b.disabled = true; });
+      playCorrect();
+      if (q.subject === 'english' && q.speak) speak(q.speak, 'en-US');
+      showFeedback('correct', '答对啦！真棒！🎉');
+      showNextButton();
+    } else {
+      quiz.wrongOptions[opt] = true;
+      btn.classList.add('wrong');
+      btn.classList.add('shake');
+      setTimeout(function () { btn.classList.remove('shake'); }, 500);
+      playWrong();
+      showFeedback('wrong', '再想一想，你可以的！💪');
+      if (q.hint) showHint(q.hint);
+    }
+  }
+
+  function renderSpell(q) {
+    var area = document.getElementById('answer-area');
+    area.className = 'answer-area spell';
+    area.innerHTML = '';
+
+    if (!quiz.spell) setupSpell(q);
+
+    var wordLen = q.word.length;
+
+    var head = document.createElement('div');
+    head.className = 'spell-head';
+    head.innerHTML = '<span class="spell-emoji">' + esc(q.emoji || '') + '</span>' +
+      '<span class="spell-meaning">' + esc(q.meaning || '') + '</span>';
+    area.appendChild(head);
+
+    // 答案格子
+    var slots = document.createElement('div');
+    slots.className = 'spell-slots';
+    for (var i = 0; i < wordLen; i++) {
+      var slot = document.createElement('span');
+      slot.className = 'spell-slot';
+      if (quiz.spell.picked[i] !== undefined) {
+        slot.textContent = quiz.spell.tiles[quiz.spell.picked[i]];
+        slot.classList.add('filled');
+      }
+      slots.appendChild(slot);
+    }
+    if (quiz.feedback === 'correct') slots.classList.add('correct');
+    area.appendChild(slots);
+
+    // 字母块
+    var tilesWrap = document.createElement('div');
+    tilesWrap.className = 'spell-tiles';
+    quiz.spell.tiles.forEach(function (letter, idx) {
+      var used = quiz.spell.picked.indexOf(idx) !== -1;
+      var t = document.createElement('button');
+      t.className = 'letter-tile' + (used ? ' used' : '');
+      t.textContent = letter;
+      t.disabled = used || quiz.feedback === 'correct';
+      t.addEventListener('click', function () { onPickLetter(q, idx); });
+      tilesWrap.appendChild(t);
+    });
+    area.appendChild(tilesWrap);
+
+    if (quiz.feedback !== 'correct') {
+      var clearBtn = document.createElement('button');
+      clearBtn.className = 'btn-ghost small';
+      clearBtn.textContent = '清空重来';
+      clearBtn.addEventListener('click', function () {
+        quiz.spell.picked = [];
+        quiz.feedback = null;
+        renderQuiz();
+      });
+      area.appendChild(clearBtn);
+    }
+  }
+
+  function onPickLetter(q, idx) {
+    if (quiz.feedback === 'correct') return;
+    if (quiz.spell.picked.indexOf(idx) !== -1) return;
+
+    quiz.spell.picked.push(idx);
+
+    if (quiz.spell.picked.length === q.word.length) {
+      var guess = quiz.spell.picked.map(function (i) { return quiz.spell.tiles[i]; }).join('');
+      if (guess.toLowerCase() === q.word.toLowerCase()) {
+        quiz.feedback = 'correct';
+        quiz.solved += 1;
+        playCorrect();
+        speak(q.word, 'en-US');
+        renderQuiz();
+        showFeedback('correct', '答对啦！' + q.word + ' = ' + q.meaning + ' 🎉');
+        showNextButton();
+        return;
+      } else {
+        quiz.feedback = 'wrong';
+        playWrong();
+        renderQuiz();
+        showFeedback('wrong', '拼得不太对，再试一次吧！💪');
+        if (q.hint) showHint(q.hint);
+        setTimeout(function () {
+          if (quiz && quiz.spell) {
+            quiz.spell.picked = [];
+            quiz.feedback = null;
+            renderQuiz();
+          }
+        }, 800);
+        return;
+      }
+    }
+
+    renderQuiz();
+  }
+
+  function showFeedback(kind, text) {
+    var fb = document.getElementById('feedback');
+    if (!fb) return;
+    fb.className = 'feedback ' + kind;
+    fb.textContent = text;
+  }
+
+  function showHint(text) {
+    var hint = document.getElementById('hint');
+    if (!hint) return;
+    hint.className = 'hint shown';
+    hint.textContent = '💡 提示：' + text;
+  }
+
+  function showNextButton() {
+    var actions = document.getElementById('quiz-actions');
+    if (!actions) return;
+    var isLast = quiz.index === quiz.questions.length - 1;
+    actions.innerHTML = '';
+    var btn = document.createElement('button');
+    btn.className = 'btn-primary btn-big';
+    btn.textContent = isLast ? '领取英雄卡 🎁' : '下一题 →';
+    btn.addEventListener('click', nextQuestion);
+    actions.appendChild(btn);
+  }
+
+  function nextQuestion() {
+    if (!quiz) return;
+    if (quiz.index === quiz.questions.length - 1) {
+      finishChapter();
+      return;
+    }
+    quiz.index += 1;
+    quiz.feedback = null;
+    quiz.wrongOptions = {};
+    quiz.spell = null;
+    quiz.hintShown = false;
+    renderQuiz();
+  }
+
+  function finishChapter() {
+    var ch = DATA.chapters[quiz.chapterIndex];
+    progress.completed[ch.id] = true;
+    saveProgress();
+    view = { name: 'reward', chapterIndex: quiz.chapterIndex };
+    quiz = null;
+    render();
+    playWin();
+  }
+
+  /* ---------- 奖励页 ---------- */
+
+  function renderReward(index) {
+    var ch = DATA.chapters[index];
+    var isLast = index === DATA.chapters.length - 1;
+    var nextIndex = index + 1;
+    var hasNext = !isLast && nextIndex < DATA.chapters.length;
+
+    var html = '' +
+      '<main class="reward-page">' +
+        '<p class="reward-kicker">🎉 过关啦！你获得了英雄卡</p>' +
+        '<div class="hero-card">' +
+          '<div class="card-emoji">' + esc(ch.card.emoji) + '</div>' +
+          '<div class="card-name">' + esc(ch.card.name) + '</div>' +
+          '<div class="card-desc">' + esc(ch.card.desc) + '</div>' +
+        '</div>' +
+        (isLast
+          ? '<div class="final-banner">🏆 太厉害了！你集齐了全部 ' + DATA.chapters.length + ' 张英雄卡，成为三国小英雄！</div>'
+          : '') +
+        '<div class="reward-actions">' +
+          (hasNext ? '<button class="btn-primary btn-big" data-action="next-chapter">继续下一关 →</button>' : '') +
+          '<button class="btn-ghost btn-big" data-action="replay">再玩一次</button>' +
+          '<button class="btn-ghost btn-big" data-action="home">回到地图</button>' +
+        '</div>' +
+      '</main>';
+
+    app.innerHTML = html;
+
+    var nextBtn = app.querySelector('[data-action="next-chapter"]');
+    if (nextBtn) nextBtn.addEventListener('click', function () { goStory(nextIndex); });
+    app.querySelector('[data-action="replay"]').addEventListener('click', function () { startQuiz(index); });
+    app.querySelector('[data-action="home"]').addEventListener('click', goHome);
+  }
+
+  /* ---------- 启动 ---------- */
+
+  render();
+})();

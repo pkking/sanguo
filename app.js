@@ -72,6 +72,10 @@
   function playCorrect() { playTones([523.25, 659.25, 783.99], 0.16); }
   function playWrong() { playTones([246.94, 196.0], 0.22); }
   function playWin() { playTones([523.25, 659.25, 783.99, 1046.5], 0.2); }
+  function playCombo(level) {
+    var base = [659.25, 783.99, 1046.5];
+    playTones(base.slice(0, Math.min(level + 1, 3)).concat(level >= 2 ? [1318.5] : []), 0.12);
+  }
 
   /* ---------- 朗读 ---------- */
 
@@ -240,7 +244,7 @@
       chapterIndex: chapterIndex,
       index: resume ? trip.step : 0,
       questions: ch.questions,
-      streak: resume && [1, 2].includes(trip.streak) ? trip.streak : 0,
+      cheer: resume && Number.isInteger(trip.cheer) ? trip.cheer : 0,
       misses: resume && [1, 2].includes(trip.misses) ? trip.misses : 0,
       draft: resume && typeof trip.draft === 'string' ? trip.draft : '',
       feedback: null,      // null | 'correct' | 'wrong'
@@ -255,7 +259,7 @@
   function checkpoint() {
     progress.trip = {
       id: DATA.chapters[quiz.chapterIndex].id, step: quiz.index, draft: quiz.draft,
-      streak: quiz.streak, misses: quiz.misses
+      streak: quiz.streak, misses: quiz.misses, cheer: quiz.cheer
     };
     saveProgress();
   }
@@ -359,13 +363,30 @@
     quiz.feedback = 'correct';
     var step = quiz.index + 1;
     var total = quiz.questions.length;
+    var firstTry = !quiz.misses;
+    var streak = firstTry ? quiz.cheer + 1 : 0;
+    quiz.cheer = streak;
+    checkpoint();
     var rider = app.querySelector('.rider');
     rider.style.left = step / total * 74 + '%';
     rider.classList.add('gallop');
     app.querySelector('.dot.now').className = 'dot done';
     document.getElementById('hint').hidden = true;
-    playCorrect();
-    showFeedback('correct', (message || '') + (step === total ? '到城门啦！' : trail.name(horse) + '又跑了一段！'));
+    if (firstTry) playCombo(Math.min(streak - 1, 2)); else playCorrect();
+    var feedback = document.getElementById('feedback');
+    var comboText = streak >= 3 ? '🔥 连对 ' + streak + ' 题！' : streak === 2 ? '⚡ 连对 2 题！' : '';
+    showFeedback('correct', [(message || ''), comboText, step === total ? '到城门啦！' : trail.name(horse) + '又跑了一段！'].filter(Boolean).join(' '));
+    feedback.dataset.streak = streak;
+    var cheer = window.Cheer;
+    var card = app.querySelector('.question-card');
+    if (streak >= 3) cheer.streamers(card); else cheer.stars(card, firstTry ? 12 : 6);
+    for (var i = streak >= 3 ? 3 : streak >= 2 ? 2 : streak >= 1 ? 1 : 0; i > 0; i--) {
+      var star = document.createElement('span');
+      star.className = 'earned-star';
+      star.textContent = '★';
+      star.style.animationDelay = (i * 90) + 'ms';
+      feedback.appendChild(star);
+    }
     showNextButton();
     var next = app.querySelector('.quiz-actions button');
     next.scrollIntoView({ block: 'nearest' });
@@ -604,8 +625,20 @@
     progress.completed[ch.id] = true;
     saveProgress();
     view = { name: 'reward', chapterIndex: quiz.chapterIndex };
+    var perfect = quiz.cheer >= quiz.questions.length;
+    var starCount = quiz.cheer >= quiz.questions.length ? 3 : quiz.cheer >= Math.ceil(quiz.questions.length / 2) ? 2 : 1;
     quiz = null;
     render();
+    var card = app.querySelector('.hero-card');
+    var rating = document.createElement('p');
+    rating.className = 'star-rating' + (perfect ? ' perfect' : '');
+    rating.setAttribute('aria-label', perfect ? '全对通关，获得三星' : '获得 ' + starCount + ' 星');
+    rating.innerHTML = Array.from({ length: 3 }, (_, i) =>
+      '<span' + (i < starCount ? '' : ' class="off"') + '>★</span>').join('') +
+      (perfect ? '<b>全对通关！</b>' : '');
+    card.after(rating);
+    window.Cheer.rain();
+    if (perfect) window.Cheer.streamers(card);
     playWin();
   }
 

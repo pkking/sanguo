@@ -8,7 +8,10 @@ const sandbox = { window: {} };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'data.js'), 'utf8'), sandbox);
 
+vm.runInContext(fs.readFileSync(path.join(root, 'practice.js'), 'utf8'), sandbox);
 const data = sandbox.window.SANGUO_DATA;
+const practice = sandbox.window.Practice;
+let variantCount = 0;
 const errors = [];
 const seenIds = new Set();
 const SUBJECT_QUOTA = { math: 3, chinese: 3, english: 2 };
@@ -62,6 +65,21 @@ if (!data || !Array.isArray(data.chapters) || data.chapters.length === 0) {
     }
   });
 
+  ch.questions.forEach((base, i) => {
+    if (base.subject === 'english') return;
+    for (const mode of i === 2 || i === 5 ? ['guided', 'challenge'] : ['guided']) {
+      const q = practice.select(ch, i, mode);
+      const validAnswer = q.subject === 'math'
+        ? q.type === 'number' && /^(0|[1-9]\d?|100)$/.test(q.answer) && typeof q.answer === 'string'
+        : q.type === 'choice' && q.options.includes(q.answer) && new Set(q.options).size === q.options.length && q.options.length >= 2;
+      if (q === base || q.subject !== base.subject || !q.prompt || !q.hint || !validAnswer ||
+          (mode === 'guided' && (!Array.isArray(q.diagram) || q.diagram.length < 2))) {
+        errors.push(`${tag} 第 ${i + 1} 题：${mode} 变式缺失或内容无效`);
+      }
+      variantCount++;
+    }
+  });
+
   for (const [subject, need] of Object.entries(SUBJECT_QUOTA)) {
     if ((counts[subject] || 0) !== need) {
       errors.push(`${tag}: ${subject} 应为 ${need} 题，实际 ${counts[subject] || 0} 题`);
@@ -76,4 +94,4 @@ if (errors.length) {
 }
 
 const totalQ = data.chapters.reduce((n, ch) => n + ch.questions.length, 0);
-console.log(`✓ 题库校验通过：${data.chapters.length} 章，${totalQ} 题`);
+console.log(`✓ 题库校验通过：${data.chapters.length} 章，${totalQ} 题，另有 ${variantCount} 道变式`);

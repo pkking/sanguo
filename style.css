@@ -107,6 +107,11 @@ button:disabled { cursor: default; }
 .result { font-size: 21px; font-weight: bold; color: #135840; }
 .result output { display: inline-block; min-width: 106px; font-size: 28px; border-bottom: 3px solid #198461; background: #e8f5da; border-radius: 10px 10px 0 0; }
 .fill-guide { color: #73471c; }
+.guide { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; color: #28694d; font-size: clamp(15px,2.3vw,20px); font-weight: bold; }
+.guide span { padding: 6px 8px; background: #e2f4d8; border-radius: 10px; line-height: 1.35; }
+.guide span:last-child { background: #ffeaac; color: #824308; }
+.guide b { flex-shrink: 0; }
+@media (max-width: 420px) { .guide span { padding: 5px 3px; } }
 .pad:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 440px; margin: 14px auto 8px; }
 .pad button { min-height: 48px; background: #ffeac8; color: #693716; border: 0; border-radius: 12px; font-size: 18px; font-weight: bold; box-shadow: 0 3px #d7b589; }
 .pad .key { background: #ffdf74; font-size: 25px; }

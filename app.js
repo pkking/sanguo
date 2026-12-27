@@ -240,6 +240,8 @@
       chapterIndex: chapterIndex,
       index: resume ? trip.step : 0,
       questions: ch.questions,
+      streak: resume && [1, 2].includes(trip.streak) ? trip.streak : 0,
+      misses: resume && [1, 2].includes(trip.misses) ? trip.misses : 0,
       draft: resume && typeof trip.draft === 'string' ? trip.draft : '',
       feedback: null,      // null | 'correct' | 'wrong'
       wrongOptions: {},
@@ -251,12 +253,39 @@
   }
 
   function checkpoint() {
-    progress.trip = { id: DATA.chapters[quiz.chapterIndex].id, step: quiz.index, draft: quiz.draft };
+    progress.trip = {
+      id: DATA.chapters[quiz.chapterIndex].id, step: quiz.index, draft: quiz.draft,
+      streak: quiz.streak, misses: quiz.misses
+    };
     saveProgress();
   }
 
+  // streak 只统计已走过的同科题，不能因当前题答错而中途换掉挑战题。
+  function practiceMode() {
+    if (quiz.questions[quiz.index].subject === 'english') return 'normal';
+    if (quiz.misses === 2) return 'guided';
+    return quiz.streak === 2 ? 'challenge' : 'normal';
+  }
+
   function currentQuestion() {
-    return quiz.questions[quiz.index];
+    return window.Practice.select(DATA.chapters[quiz.chapterIndex], quiz.index, practiceMode());
+  }
+
+  function retry(q) {
+    if (practiceMode() !== 'guided' && q.subject !== 'english') {
+      quiz.misses++;
+      if (quiz.misses === 2) {
+        quiz.wrongOptions = {};
+        quiz.draft = '';
+      }
+      checkpoint();
+      if (quiz.misses === 2) {
+        render();
+        return;
+      }
+    }
+    showFeedback('wrong', '再试一次吧！');
+    if (q.hint) showHint(q.hint);
   }
 
   function setupSpell(q) {
@@ -274,6 +303,10 @@
     var ch = DATA.chapters[quiz.chapterIndex];
     var total = quiz.questions.length;
     var prompt = q.prompt;
+    var mode = practiceMode();
+    var badge = mode === 'challenge' ? ' · 小军师挑战' : mode === 'guided' ? ' · 换一题，跟图走' : '';
+    var guide = q.diagram ? '<div class="guide" aria-label="从左到右看图">' +
+      q.diagram.map(part => '<span>' + esc(part) + '</span>').join('<b aria-hidden="true">→</b>') + '</div>' : '';
 
     var dots = '';
     for (var i = 0; i < total; i++) {
@@ -292,8 +325,8 @@
       '<main class="quiz-page">' +
         '<div class="dots">' + dots + '</div>' +
         '<div class="question-card">' +
-          '<span class="subject-badge ' + q.subject + '">' + SUBJECT_LABEL[q.subject] + '</span>' +
-          '<h2 class="question-prompt">' + esc(prompt) + '</h2>' +
+          '<span class="subject-badge ' + q.subject + '">' + SUBJECT_LABEL[q.subject] + badge + '</span>' +
+          '<h2 class="question-prompt">' + esc(prompt) + '</h2>' + guide +
           '<button class="btn-speak small" data-action="speak-question">🔊 听一听</button>' +
           '<div class="answer-area" id="answer-area"></div>' +
           '<div class="feedback" id="feedback" role="status"></div>' +
@@ -316,6 +349,7 @@
       if (!this.parentElement.open) speak(ch.story);
       else window.speechSynthesis?.cancel();
     };
+    if (quiz.misses === 1 && q.hint) showHint(q.hint);
     if (q.type === 'number' || q.type === 'pair') renderFill(q);
     else if (q.type === 'choice') renderChoice(q);
     else renderSpell(q);
@@ -374,8 +408,7 @@
       if (quiz.draft !== expected) {
         playWrong();
         input('');
-        showHint(q.hint);
-        showFeedback('wrong', '再试一次吧！');
+        retry(q);
         return;
       }
       pad.hidden = true;
@@ -430,8 +463,7 @@
       btn.classList.add('shake');
       setTimeout(function () { btn.classList.remove('shake'); }, 500);
       playWrong();
-      showFeedback('wrong', '再想一想，你可以的！💪');
-      if (q.hint) showHint(q.hint);
+      retry(q);
     }
   }
 
@@ -553,6 +585,10 @@
       finishChapter();
       return;
     }
+    const subject = quiz.questions[quiz.index].subject;
+    const sameSubject = quiz.questions[quiz.index + 1].subject === subject;
+    quiz.streak = sameSubject && !quiz.misses && subject !== 'english' ? quiz.streak + 1 : 0;
+    quiz.misses = 0;
     quiz.index += 1;
     quiz.draft = '';
     checkpoint();

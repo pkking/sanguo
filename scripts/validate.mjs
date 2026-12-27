@@ -38,15 +38,18 @@ if (!data || !Array.isArray(data.chapters) || data.chapters.length === 0) {
 
     if (!q.prompt) errors.push(`${qtag}: 缺少 prompt`);
 
-    if (q.play) {
-      const { start, change, unit, action, object, task } = q.play;
-      const end = start + change;
-      if (![start, end].every(n => Number.isInteger(n) && n >= 0 && n <= 20) || !change ||
-          !unit || !action || !object || !task || q.answer !== `${end} ${unit}`) {
-        errors.push(`${qtag}: 动手任务缺少字段、超出 20 以内范围或与答案不符`);
+    if (q.subject !== 'english' && !q.hint) errors.push(`${qtag}: 缺少思路提示`);
+    if (q.type === 'number') {
+      if (typeof q.answer !== 'string' || !/^(0|[1-9]\d?|100)$/.test(q.answer) || typeof q.unit !== 'string') {
+        errors.push(`${qtag}: 应为 0 至 100 的数字字符串并注明单位（可为空串）`);
       }
-    }
-    if (q.type === 'choice') {
+    } else if (q.type === 'pair') {
+      if (q.prompt.split('（ ）').length !== 3 || !Array.isArray(q.answer) || q.answer.length !== 2 || new Set(q.answer).size !== 2 ||
+          !Array.isArray(q.options) || q.options.length !== 3 || new Set(q.options).size !== 3 ||
+          !q.options.every(s => typeof s === 'string' && s.length === 1) || !q.answer.every(s => q.options.includes(s))) {
+        errors.push(`${qtag}: 双空题需要两个空、两个答案和三个不同的单字选项`);
+      }
+    } else if (q.type === 'choice') {
       if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${qtag}: options 至少 2 个`);
       if (!q.options.includes(q.answer)) errors.push(`${qtag}: answer 不在 options 中`);
       if (new Set(q.options).size !== q.options.length) errors.push(`${qtag}: options 有重复`);

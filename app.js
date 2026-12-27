@@ -240,11 +240,10 @@
       chapterIndex: chapterIndex,
       index: resume ? trip.step : 0,
       questions: ch.questions,
-      moves: resume ? trip.moves || 0 : 0,
+      draft: resume && typeof trip.draft === 'string' ? trip.draft : '',
       feedback: null,      // null | 'correct' | 'wrong'
       wrongOptions: {},
-      spell: null,
-      hintShown: false
+      spell: null
     };
     view = { name: 'quiz' };
     checkpoint();
@@ -252,7 +251,7 @@
   }
 
   function checkpoint() {
-    progress.trip = { id: DATA.chapters[quiz.chapterIndex].id, step: quiz.index, moves: quiz.moves };
+    progress.trip = { id: DATA.chapters[quiz.chapterIndex].id, step: quiz.index, draft: quiz.draft };
     saveProgress();
   }
 
@@ -274,7 +273,7 @@
     var q = currentQuestion();
     var ch = DATA.chapters[quiz.chapterIndex];
     var total = quiz.questions.length;
-    var prompt = q.play ? q.play.task : q.prompt;
+    var prompt = q.prompt;
 
     var dots = '';
     for (var i = 0; i < total; i++) {
@@ -288,8 +287,8 @@
         '<span class="topbar-title">' + esc(ch.title) + '</span>' +
         '<span class="topbar-spacer">' + (quiz.index + 1) + ' / ' + total + '</span>' +
       '</header>' +
-      trail.scene(horse, quiz.index, total) +
-      '<details class="letter"><summary>✉ ' + esc(trail.name(horse)) + '的信 · 点开听故事</summary><p>' + esc(ch.story) + '</p></details>' +
+      '<aside class="journey">' + trail.scene(horse, quiz.index, total) +
+      '<details class="letter"><summary>✉ ' + esc(trail.name(horse)) + '的信 · 点开听故事</summary><p>' + esc(ch.story) + '</p></details></aside>' +
       '<main class="quiz-page">' +
         '<div class="dots">' + dots + '</div>' +
         '<div class="question-card">' +
@@ -317,7 +316,7 @@
       if (!this.parentElement.open) speak(ch.story);
       else window.speechSynthesis?.cancel();
     };
-    if (q.play) renderObjects(q);
+    if (q.type === 'number' || q.type === 'pair') renderFill(q);
     else if (q.type === 'choice') renderChoice(q);
     else renderSpell(q);
   }
@@ -338,42 +337,65 @@
     next.scrollIntoView({ block: 'nearest' });
   }
 
-  function renderObjects(q) {
-    var p = q.play;
-    var planting = p.change > 0;
-    var limit = planting ? 20 - p.start : p.start;
-    if (!Number.isInteger(quiz.moves) || quiz.moves < 0 || quiz.moves > limit) quiz.moves = 0;
-    var area = document.getElementById('answer-area');
-    area.innerHTML = '<div class="grove"></div><strong class="sum" aria-live="polite"></strong>' +
-      '<div class="tools"><button>撤回</button><button>' + p.object + ' ' + p.action + '</button><button>好啦！</button></div>';
-    var [undo, act, check] = area.querySelectorAll('button');
-    function paint() {
-      var n = quiz.moves;
-      var count = planting ? p.start + n : p.start - n;
-      area.querySelector('.grove').innerHTML = Array.from({length: planting ? 20 : p.start}, (_, i) =>
-        '<span class="' + (i >= count ? 'empty' : planting && i >= p.start ? 'new' : '') + '">' + (planting && i >= count ? '·' : p.object) + '</span>').join('');
-      area.querySelector('.sum').textContent = p.start + (planting ? ' + ' : ' − ') + n + ' = ' + count;
-      undo.disabled = n === 0;
-      act.disabled = n === limit;
+  function renderFill(q) {
+    const pair = q.type === 'pair';
+    const area = document.getElementById('answer-area');
+    const prompt = app.querySelector('.question-prompt');
+    const keys = pair ? shuffle(q.options) : Array.from('123456789');
+    const limit = pair ? 2 : 3;
+    const expected = pair ? q.answer.join('') : q.answer;
+    const validDraft = pair
+      ? [...quiz.draft].every(c => keys.includes(c)) && new Set(quiz.draft).size === quiz.draft.length
+      : /^\d*$/.test(quiz.draft);
+    if (!validDraft || quiz.draft.length > limit) quiz.draft = '';
+    area.innerHTML = (pair ? '<div class="fill-guide">按顺序填空，每个字只能用一次</div>' : '<div class="result"><output aria-live="polite"></output> ' + esc(q.unit) + '</div>') + '<div class="pad"></div>';
+    const pad = area.querySelector('.pad');
+    function button(label, action) {
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      btn.onclick = action;
+      pad.appendChild(btn);
+      return btn;
     }
-    function move(delta) {
-      quiz.moves += delta;
+    function input(value) {
+      quiz.draft = value;
       checkpoint();
-      playTones([330 + quiz.moves * 30], 0.1);
-      paint();
       showFeedback('', '');
+      paint();
     }
-    undo.onclick = () => move(-1);
-    act.onclick = () => move(1);
-    check.onclick = function () {
-      var diff = Math.abs(p.change) - quiz.moves;
-      if (diff) {
-        showFeedback('wrong', diff > 0 ? '还差 ' + diff + ' ' + p.unit + '，再试试！' : '多了 ' + -diff + ' ' + p.unit + '，点撤回试试！');
+    function key(c) {
+      const btn = button(c, () => input(quiz.draft + c));
+      btn.className = 'key';
+    }
+    keys.forEach(key);
+    const back = button('撤回', () => input(quiz.draft.slice(0, -1)));
+    if (!pair) key('0');
+    const submit = button('确定', function () {
+      if (quiz.draft !== expected) {
+        playWrong();
+        input('');
+        showHint(q.hint);
+        showFeedback('wrong', '再试一次吧！');
         return;
       }
-      area.querySelector('.tools').hidden = true;
-      advance(p.action + '成功！');
-    };
+      pad.hidden = true;
+      area.querySelector('.fill-guide')?.remove();
+      advance();
+    });
+    submit.className = pair ? 'confirm wide' : 'confirm';
+    function paint() {
+      if (pair) {
+        let i = 0;
+        prompt.textContent = q.prompt.replace(/（ ）/g, () => '（' + (quiz.draft[i++] || '＿') + '）');
+      } else {
+        area.querySelector('output').textContent = quiz.draft || '？';
+      }
+      pad.querySelectorAll('.key').forEach(btn => {
+        btn.disabled = quiz.draft.length >= limit || (pair && quiz.draft.includes(btn.textContent));
+      });
+      back.disabled = !quiz.draft;
+      submit.disabled = pair ? quiz.draft.length !== limit : !quiz.draft;
+    }
     paint();
   }
 
@@ -532,12 +554,11 @@
       return;
     }
     quiz.index += 1;
-    quiz.moves = 0;
+    quiz.draft = '';
     checkpoint();
     quiz.feedback = null;
     quiz.wrongOptions = {};
     quiz.spell = null;
-    quiz.hintShown = false;
     render();
   }
 

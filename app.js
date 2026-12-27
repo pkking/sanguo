@@ -11,6 +11,8 @@
   var progress = loadProgress();
   var view = { name: 'home' };
   var quiz = null;
+  var horse = [0, 1, 2].includes(progress.horse) ? progress.horse : 0;
+  var trail = window.Trail;
 
   /* ---------- 存储 ---------- */
 
@@ -108,6 +110,7 @@
   /* ---------- 视图切换 ---------- */
 
   function render() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (view.name === 'home') renderHome();
     else if (view.name === 'story') renderStory(view.chapterIndex);
     else if (view.name === 'quiz') renderQuiz();
@@ -131,20 +134,22 @@
   function renderHome() {
     var done = completedCount();
     var total = DATA.chapters.length;
+    var target = progress.trip && DATA.chapters.findIndex(c => c.id === progress.trip.id);
+    if (!Number.isInteger(target) || target < 0 || !isUnlocked(target)) target = done === total ? 0 : done;
+    var destination = DATA.chapters[target];
     var html = '' +
       '<header class="hero">' +
-        '<div class="hero-emoji">🏮</div>' +
         '<h1>' + esc(DATA.title) + '</h1>' +
-        '<p class="subtitle">' + esc(DATA.subtitle) + '</p>' +
-        '<div class="progress-bar"><span style="width:' + (done / total * 100) + '%"></span></div>' +
-        '<p class="progress-text">已收集英雄卡：' + done + ' / ' + total + '</p>' +
+        '<p>点一匹小马，去' + esc(destination.title === '桃园结义' ? '桃园' : '第 ' + (target + 1) + ' 关') + '送信！</p>' +
+        trail.scene(horse) +
       '</header>' +
+      '<div class="route-title"><strong>送信路线</strong><span>英雄卡 ' + done + ' / ' + total + '</span></div>' +
       '<main class="chapter-list">';
 
     DATA.chapters.forEach(function (ch, i) {
       var unlocked = isUnlocked(i);
       var finished = !!progress.completed[ch.id];
-      var status = finished ? '已完成 · 点我再玩一次' : (unlocked ? '开始闯关' : '先通过上一关');
+      var status = progress.trip?.id === ch.id ? '继续送信 · 已走 ' + progress.trip.step + ' 步' : finished ? '已送达 · 再玩一次' : (unlocked ? '听故事，去送信' : '先通过上一关');
       html += '' +
         '<button class="chapter-card' + (unlocked ? '' : ' locked') + (finished ? ' done' : '') + '"' +
         ' data-action="open-chapter" data-index="' + i + '"' + (unlocked ? '' : ' disabled') + '>' +
@@ -165,6 +170,15 @@
 
     app.innerHTML = html;
 
+    app.querySelectorAll('[data-horse]').forEach(function (btn) {
+      btn.onclick = function () {
+        horse = Number(btn.dataset.horse);
+        progress.horse = horse;
+        saveProgress();
+        playTones([440, 660], 0.12);
+        startQuiz(target);
+      };
+    });
     app.querySelectorAll('[data-action="open-chapter"]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var i = Number(btn.getAttribute('data-index'));
@@ -220,18 +234,26 @@
 
   function startQuiz(chapterIndex) {
     var ch = DATA.chapters[chapterIndex];
+    var trip = progress.trip;
+    var resume = trip?.id === ch.id && Number.isInteger(trip.step) && trip.step >= 0 && trip.step < ch.questions.length;
     quiz = {
       chapterIndex: chapterIndex,
-      index: 0,
+      index: resume ? trip.step : 0,
       questions: ch.questions,
-      solved: 0,
+      moves: resume ? trip.moves || 0 : 0,
       feedback: null,      // null | 'correct' | 'wrong'
       wrongOptions: {},
       spell: null,
       hintShown: false
     };
     view = { name: 'quiz' };
+    checkpoint();
     render();
+  }
+
+  function checkpoint() {
+    progress.trip = { id: DATA.chapters[quiz.chapterIndex].id, step: quiz.index, moves: quiz.moves };
+    saveProgress();
   }
 
   function currentQuestion() {
@@ -252,7 +274,7 @@
     var q = currentQuestion();
     var ch = DATA.chapters[quiz.chapterIndex];
     var total = quiz.questions.length;
-    var pct = Math.round(quiz.index / total * 100);
+    var prompt = q.play ? q.play.task : q.prompt;
 
     var dots = '';
     for (var i = 0; i < total; i++) {
@@ -266,15 +288,16 @@
         '<span class="topbar-title">' + esc(ch.title) + '</span>' +
         '<span class="topbar-spacer">' + (quiz.index + 1) + ' / ' + total + '</span>' +
       '</header>' +
-      '<div class="progress-bar thin"><span style="width:' + pct + '%"></span></div>' +
+      trail.scene(horse, quiz.index, total) +
+      '<details class="letter"><summary>✉ ' + esc(trail.name(horse)) + '的信 · 点开听故事</summary><p>' + esc(ch.story) + '</p></details>' +
       '<main class="quiz-page">' +
         '<div class="dots">' + dots + '</div>' +
         '<div class="question-card">' +
           '<span class="subject-badge ' + q.subject + '">' + SUBJECT_LABEL[q.subject] + '</span>' +
-          '<h2 class="question-prompt">' + esc(q.prompt) + '</h2>' +
-          (q.speak ? '<button class="btn-speak small" data-action="speak-question">🔊 听一听</button>' : '') +
+          '<h2 class="question-prompt">' + esc(prompt) + '</h2>' +
+          '<button class="btn-speak small" data-action="speak-question">🔊 听一听</button>' +
           '<div class="answer-area" id="answer-area"></div>' +
-          '<div class="feedback" id="feedback"></div>' +
+          '<div class="feedback" id="feedback" role="status"></div>' +
           '<div class="hint" id="hint"></div>' +
         '</div>' +
         '<div class="quiz-actions" id="quiz-actions"></div>' +
@@ -286,12 +309,72 @@
     var speakBtn = app.querySelector('[data-action="speak-question"]');
     if (speakBtn) {
       speakBtn.addEventListener('click', function () {
-        speak(q.speak, q.subject === 'english' ? 'en-US' : 'zh-CN');
+        speak(q.speak || prompt, q.subject === 'english' ? 'en-US' : 'zh-CN');
       });
     }
 
-    if (q.type === 'choice') renderChoice(q);
+    app.querySelector('summary').onclick = function () {
+      if (!this.parentElement.open) speak(ch.story);
+      else window.speechSynthesis?.cancel();
+    };
+    if (q.play) renderObjects(q);
+    else if (q.type === 'choice') renderChoice(q);
     else renderSpell(q);
+  }
+
+  function advance(message) {
+    quiz.feedback = 'correct';
+    var step = quiz.index + 1;
+    var total = quiz.questions.length;
+    var rider = app.querySelector('.rider');
+    rider.style.left = step / total * 74 + '%';
+    rider.classList.add('gallop');
+    app.querySelector('.dot.now').className = 'dot done';
+    document.getElementById('hint').hidden = true;
+    playCorrect();
+    showFeedback('correct', (message || '') + (step === total ? '到城门啦！' : trail.name(horse) + '又跑了一段！'));
+    showNextButton();
+    var next = app.querySelector('.quiz-actions button');
+    next.scrollIntoView({ block: 'nearest' });
+  }
+
+  function renderObjects(q) {
+    var p = q.play;
+    var planting = p.change > 0;
+    var limit = planting ? 20 - p.start : p.start;
+    if (!Number.isInteger(quiz.moves) || quiz.moves < 0 || quiz.moves > limit) quiz.moves = 0;
+    var area = document.getElementById('answer-area');
+    area.innerHTML = '<div class="grove"></div><strong class="sum" aria-live="polite"></strong>' +
+      '<div class="tools"><button>撤回</button><button>' + p.object + ' ' + p.action + '</button><button>好啦！</button></div>';
+    var [undo, act, check] = area.querySelectorAll('button');
+    function paint() {
+      var n = quiz.moves;
+      var count = planting ? p.start + n : p.start - n;
+      area.querySelector('.grove').innerHTML = Array.from({length: planting ? 20 : p.start}, (_, i) =>
+        '<span class="' + (i >= count ? 'empty' : planting && i >= p.start ? 'new' : '') + '">' + (planting && i >= count ? '·' : p.object) + '</span>').join('');
+      area.querySelector('.sum').textContent = p.start + (planting ? ' + ' : ' − ') + n + ' = ' + count;
+      undo.disabled = n === 0;
+      act.disabled = n === limit;
+    }
+    function move(delta) {
+      quiz.moves += delta;
+      checkpoint();
+      playTones([330 + quiz.moves * 30], 0.1);
+      paint();
+      showFeedback('', '');
+    }
+    undo.onclick = () => move(-1);
+    act.onclick = () => move(1);
+    check.onclick = function () {
+      var diff = Math.abs(p.change) - quiz.moves;
+      if (diff) {
+        showFeedback('wrong', diff > 0 ? '还差 ' + diff + ' ' + p.unit + '，再试试！' : '多了 ' + -diff + ' ' + p.unit + '，点撤回试试！');
+        return;
+      }
+      area.querySelector('.tools').hidden = true;
+      advance(p.action + '成功！');
+    };
+    paint();
   }
 
   function renderChoice(q) {
@@ -299,7 +382,7 @@
     area.className = 'answer-area choices';
     area.innerHTML = '';
 
-    q.options.forEach(function (opt) {
+    shuffle(q.options).forEach(function (opt) {
       var btn = document.createElement('button');
       btn.className = 'option';
       btn.textContent = opt;
@@ -315,14 +398,10 @@
     if (quiz.feedback === 'correct') return;
 
     if (opt === q.answer) {
-      quiz.feedback = 'correct';
-      quiz.solved += 1;
       btn.classList.add('correct');
       app.querySelectorAll('.option').forEach(function (b) { b.disabled = true; });
-      playCorrect();
       if (q.subject === 'english' && q.speak) speak(q.speak, 'en-US');
-      showFeedback('correct', '答对啦！真棒！🎉');
-      showNextButton();
+      advance();
     } else {
       quiz.wrongOptions[opt] = true;
       btn.classList.add('wrong');
@@ -401,31 +480,23 @@
       var guess = quiz.spell.picked.map(function (i) { return quiz.spell.tiles[i]; }).join('');
       if (guess.toLowerCase() === q.word.toLowerCase()) {
         quiz.feedback = 'correct';
-        quiz.solved += 1;
-        playCorrect();
         speak(q.word, 'en-US');
-        renderQuiz();
-        showFeedback('correct', '答对啦！' + q.word + ' = ' + q.meaning + ' 🎉');
-        showNextButton();
+        renderSpell(q);
+        advance(q.word + ' = ' + q.meaning + '！');
         return;
       } else {
-        quiz.feedback = 'wrong';
         playWrong();
-        renderQuiz();
-        showFeedback('wrong', '拼得不太对，再试一次吧！💪');
-        if (q.hint) showHint(q.hint);
-        setTimeout(function () {
-          if (quiz && quiz.spell) {
-            quiz.spell.picked = [];
-            quiz.feedback = null;
-            renderQuiz();
-          }
-        }, 800);
+        var keep = 0;
+        while (guess[keep] === q.word.toLowerCase()[keep]) keep++;
+        quiz.spell.picked.length = keep;
+        renderSpell(q);
+        showFeedback('wrong', '下一个字母是 ' + q.word[keep] + '，找找看！');
         return;
       }
     }
 
-    renderQuiz();
+    renderSpell(q);
+    showFeedback('', '');
   }
 
   function showFeedback(kind, text) {
@@ -449,7 +520,7 @@
     actions.innerHTML = '';
     var btn = document.createElement('button');
     btn.className = 'btn-primary btn-big';
-    btn.textContent = isLast ? '领取英雄卡 🎁' : '下一题 →';
+    btn.textContent = isLast ? '送出信，领英雄卡 ✉' : '继续赶路 →';
     btn.addEventListener('click', nextQuestion);
     actions.appendChild(btn);
   }
@@ -461,15 +532,18 @@
       return;
     }
     quiz.index += 1;
+    quiz.moves = 0;
+    checkpoint();
     quiz.feedback = null;
     quiz.wrongOptions = {};
     quiz.spell = null;
     quiz.hintShown = false;
-    renderQuiz();
+    render();
   }
 
   function finishChapter() {
     var ch = DATA.chapters[quiz.chapterIndex];
+    delete progress.trip;
     progress.completed[ch.id] = true;
     saveProgress();
     view = { name: 'reward', chapterIndex: quiz.chapterIndex };
@@ -488,7 +562,7 @@
 
     var html = '' +
       '<main class="reward-page">' +
-        '<p class="reward-kicker">🎉 过关啦！你获得了英雄卡</p>' +
+        '<p class="reward-kicker">✉ 信送到啦！这是你的英雄卡</p>' +
         '<div class="hero-card">' +
           '<div class="card-emoji">' + esc(ch.card.emoji) + '</div>' +
           '<div class="card-name">' + esc(ch.card.name) + '</div>' +

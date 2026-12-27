@@ -34,6 +34,7 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch1-q1', subject: 'math', type: 'choice',
+          play: { start: 8, change: 5, object: '🌳', unit: '棵', action: '种树', task: '已有 8 棵树，再种 5 棵吧！' },
           prompt: '桃园里原来有 8 棵桃树，大家又种了 5 棵。现在一共有多少棵桃树？',
           hint: '先凑十：8 + 2 = 10，再加 3。',
           options: ['12 棵', '13 棵', '14 棵'],
@@ -41,6 +42,7 @@ window.SANGUO_DATA = {
         },
         {
           id: 'ch1-q2', subject: 'math', type: 'choice',
+          play: { start: 15, change: -6, object: '🍑', unit: '个', action: '送桃', task: '有 15 个桃子，送给邻居 6 个吧！' },
           prompt: '三兄弟摘了 15 个桃子，送给邻居 6 个，还剩几个？',
           hint: '15 - 5 = 10，再减 1。',
           options: ['8 个', '9 个', '10 个'],
@@ -109,9 +111,10 @@ window.SANGUO_DATA = {
         },
         {
           id: 'ch2-q2', subject: 'math', type: 'choice',
-          prompt: '张飞先打了 12 下，又打了 5 下，一共打了多少下？',
-          options: ['16 下', '17 下', '18 下'],
-          answer: '17 下'
+          play: { start: 12, change: 5, object: '📦', unit: '个', action: '装车', task: '要出发啦！车上有 12 个包裹，再装 5 个。' },
+          prompt: '马车上有 12 个包袱，又放上 5 个，一共有多少个？',
+          options: ['16 个', '17 个', '18 个'],
+          answer: '17 个'
         },
         {
           id: 'ch2-q3', subject: 'math', type: 'choice',
@@ -168,6 +171,7 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch3-q1', subject: 'math', type: 'choice',
+          play: { start: 6, change: 4, object: '💎', unit: '颗', action: '镶上', task: '刀鞘上有 6 颗宝石，给刀柄镶上 4 颗吧！' },
           prompt: '宝刀的刀鞘上有 6 颗宝石，刀柄上有 4 颗，一共有多少颗？',
           options: ['9 颗', '10 颗', '11 颗'],
           answer: '10 颗'
@@ -232,9 +236,10 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch4-q1', subject: 'math', type: 'choice',
-          prompt: '盟军先派了 4 员大将，又派了 5 员，一共派了几员？',
-          options: ['8 员', '9 员', '10 员'],
-          answer: '9 员'
+          play: { start: 4, change: 5, object: '🐴', unit: '匹', action: '牵马', task: '马厩里有 4 匹马，再牵来 5 匹吧！' },
+          prompt: '马厩里有 4 匹马，又牵来 5 匹，一共几匹？',
+          options: ['8 匹', '9 匹', '10 匹'],
+          answer: '9 匹'
         },
         {
           id: 'ch4-q2', subject: 'math', type: 'choice',
@@ -296,6 +301,7 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch5-q1', subject: 'math', type: 'choice',
+          play: { start: 15, change: -7, object: '🚩', unit: '面', action: '收旗', task: '起大风啦！虎牢关有 15 面旗，快收起 7 面。' },
           prompt: '虎牢关上有 15 面旗，被风吹倒了 7 面，还剩几面？',
           options: ['7 面', '8 面', '9 面'],
           answer: '8 面'
@@ -360,6 +366,7 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch6-q1', subject: 'math', type: 'choice',
+          play: { start: 9, change: 6, object: '🌸', unit: '朵', action: '开花', task: '花园里开了 9 朵花，让它再开 6 朵吧！' },
           prompt: '王允的花园里有 9 朵牡丹，又开了 6 朵，一共有多少朵？',
           options: ['14 朵', '15 朵', '16 朵'],
           answer: '15 朵'
@@ -424,9 +431,10 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch7-q1', subject: 'math', type: 'choice',
-          prompt: '曹操和刘备一共喝了 12 杯酒，刘备喝了 5 杯，曹操喝了几杯？',
-          options: ['6 杯', '7 杯', '8 杯'],
-          answer: '7 杯'
+          play: { start: 12, change: -5, object: '🫐', unit: '颗', action: '分梅', task: '盘里有 12 颗梅子，给刘备分 5 颗吧！' },
+          prompt: '盘里有 12 颗梅子，给刘备分了 5 颗，还剩几颗？',
+          options: ['6 颗', '7 颗', '8 颗'],
+          answer: '7 颗'
         },
         {
           id: 'ch7-q2', subject: 'math', type: 'choice',
@@ -488,10 +496,11 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch8-q1', subject: 'math', type: 'choice',
-          prompt: '白马坡有 13 个曹军士兵，又来了 6 个，一共有多少个？',
+          play: { start: 13, change: 6, object: '⛺', unit: '顶', action: '搭帐篷', task: '白马坡上有 13 顶帐篷，再搭 6 顶吧！' },
+          prompt: '白马坡有 13 顶帐篷，又搭了 6 顶，一共有多少顶？',
           hint: '13 + 6，先算 3 + 6 = 9。',
-          options: ['18 个', '19 个', '20 个'],
-          answer: '19 个'
+          options: ['18 顶', '19 顶', '20 顶'],
+          answer: '19 顶'
         },
         {
           id: 'ch8-q2', subject: 'math', type: 'choice',
@@ -552,6 +561,7 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch9-q1', subject: 'math', type: 'choice',
+          play: { start: 5, change: -3, object: '🏯', unit: '道', action: '过关', task: '前面有 5 道关口，陪关羽闯过 3 道吧！' },
           prompt: '关羽一共要闯 5 道关口，已经过了 3 道，还有几道？',
           options: ['1 道', '2 道', '3 道'],
           answer: '2 道'
@@ -617,10 +627,11 @@ window.SANGUO_DATA = {
       questions: [
         {
           id: 'ch10-q1', subject: 'math', type: 'choice',
-          prompt: '乌巢有 16 座粮仓，曹操烧了 9 座，还剩几座？',
+          play: { start: 16, change: -9, object: '🌾', unit: '捆', action: '运粮', task: '粮仓里有 16 捆稻谷，帮忙运走 9 捆吧！' },
+          prompt: '粮仓有 16 捆稻谷，运走 9 捆，还剩几捆？',
           hint: '16 - 6 = 10，再减 3。',
-          options: ['6 座', '7 座', '8 座'],
-          answer: '7 座'
+          options: ['6 捆', '7 捆', '8 捆'],
+          answer: '7 捆'
         },
         {
           id: 'ch10-q2', subject: 'math', type: 'choice',

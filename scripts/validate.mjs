@@ -38,6 +38,14 @@ if (!data || !Array.isArray(data.chapters) || data.chapters.length === 0) {
 
     if (!q.prompt) errors.push(`${qtag}: 缺少 prompt`);
 
+    if (q.play) {
+      const { start, change, unit, action, object, task } = q.play;
+      const end = start + change;
+      if (![start, end].every(n => Number.isInteger(n) && n >= 0 && n <= 20) || !change ||
+          !unit || !action || !object || !task || q.answer !== `${end} ${unit}`) {
+        errors.push(`${qtag}: 动手任务缺少字段、超出 20 以内范围或与答案不符`);
+      }
+    }
     if (q.type === 'choice') {
       if (!Array.isArray(q.options) || q.options.length < 2) errors.push(`${qtag}: options 至少 2 个`);
       if (!q.options.includes(q.answer)) errors.push(`${qtag}: answer 不在 options 中`);

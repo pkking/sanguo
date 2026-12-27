@@ -1,4 +1,5 @@
 /* 三国小英雄 · 题库
+ * 故事顺序：按凯叔《三国演义》第一辑《群雄逐鹿》的时间线，从桃园结义到官渡之战
  * 英语难度：剑桥少儿英语一级（Starters / Pre-A1）
  * 数学：小学一年级（20 以内加减）
  * 语文：小学一年级上册
@@ -18,7 +19,7 @@
  */
 window.SANGUO_DATA = {
   title: '三国小英雄',
-  subtitle: '闯五关 · 答对题 · 收英雄卡',
+  subtitle: '闯十关 · 答对题 · 收英雄卡',
   chapters: [
     {
       id: 'ch1',
@@ -90,258 +91,582 @@ window.SANGUO_DATA = {
     },
     {
       id: 'ch2',
-      title: '三顾茅庐',
-      emoji: '🏠',
-      story: '刘备听说诸葛亮非常聪明，就想请他出山帮忙。第一次去，诸葛亮不在家；第二次去，又没见到；第三次去，诸葛亮终于被刘备的诚意打动了。',
+      title: '怒鞭督邮',
+      emoji: '📜',
+      story: '刘备当了一个小官。有个叫督邮的坏官来检查，想向刘备要钱，刘备没有钱给他。张飞气坏了，把督邮拉出来，绑在马桩上，用柳条狠狠打了一顿。刘备干脆辞了官，带着兄弟们走了。',
       card: {
-        emoji: '🪶',
-        name: '三顾茅庐',
-        desc: '刘备三次去请诸葛亮，终于请到了他。'
+        emoji: '📜',
+        name: '怒鞭督邮',
+        desc: '张飞把贪财的督邮绑起来打了一顿，刘备辞官而去。'
       },
       questions: [
         {
           id: 'ch2-q1', subject: 'math', type: 'choice',
-          prompt: '诸葛亮家的母鸡下了 12 个蛋，他送给刘备 5 个，还剩几个？',
-          options: ['6 个', '7 个', '8 个'],
-          answer: '7 个'
+          prompt: '督邮带了 9 个随从，刘备这边有 3 个人。督邮的随从比刘备的人多几个？',
+          hint: '求多几个，用减法：9 - 3。',
+          options: ['5 个', '6 个', '7 个'],
+          answer: '6 个'
         },
         {
           id: 'ch2-q2', subject: 'math', type: 'choice',
-          prompt: '6 + 7 = ?',
-          hint: '6 + 4 = 10，10 + 3 = 13。',
-          options: ['12', '13', '14'],
-          answer: '13'
+          prompt: '张飞先打了 12 下，又打了 5 下，一共打了多少下？',
+          options: ['16 下', '17 下', '18 下'],
+          answer: '17 下'
         },
         {
           id: 'ch2-q3', subject: 'math', type: 'choice',
-          prompt: '刘备第三次去茅庐是早上 8 时，走了 2 小时才到。他到的时候是几时？',
-          hint: '8 时再过 2 小时。',
-          options: ['9 时', '10 时', '11 时'],
-          answer: '10 时'
+          prompt: '7 + 8 = ?',
+          hint: '7 + 3 = 10，10 + 5 = 15。',
+          options: ['14', '15', '16'],
+          answer: '15'
         },
         {
           id: 'ch2-q4', subject: 'chinese', type: 'choice',
-          prompt: '看拼音，选出正确的词语：máo lú',
-          options: ['茅庐', '毛驴', '矛路'],
-          answer: '茅庐'
+          prompt: '看拼音，选出正确的词语：dū yóu',
+          options: ['督邮', '督由', '都邮'],
+          answer: '督邮'
         },
         {
           id: 'ch2-q5', subject: 'chinese', type: 'choice',
-          prompt: '下面哪个词语里有“亮”字？',
-          options: ['明亮', '力量', '凉快'],
-          answer: '明亮'
+          prompt: '填上合适的量词：一（ ）马桩',
+          hint: '细长的东西用“根”。',
+          options: ['根', '只', '张'],
+          answer: '根'
         },
         {
           id: 'ch2-q6', subject: 'chinese', type: 'choice',
-          prompt: '古诗《咏鹅》填空：白毛浮（ ）水，红掌拨清波。',
-          options: ['绿', '红', '清'],
-          answer: '绿'
+          prompt: '“坏”的反义词是？',
+          options: ['好', '气', '打'],
+          answer: '好'
         },
         {
           id: 'ch2-q7', subject: 'english', type: 'spell',
-          prompt: '拼出“房子”的英文单词',
-          meaning: '房子', emoji: '🏠',
-          word: 'house', answer: 'house',
-          speak: 'house'
+          prompt: '拼出“马”的英文单词',
+          meaning: '马', emoji: '🐴',
+          word: 'horse', answer: 'horse',
+          speak: 'horse'
         },
         {
           id: 'ch2-q8', subject: 'english', type: 'choice',
-          prompt: '诸葛亮见到刘备，笑着说：“____!”',
-          speak: 'Hello!',
-          options: ['Hello', 'Goodbye', 'Sorry'],
-          answer: 'Hello'
+          prompt: 'The officer wants ____.（督邮想要钱）',
+          speak: 'The officer wants money.',
+          options: ['money', 'milk', 'monkey'],
+          answer: 'money'
         }
       ]
     },
     {
       id: 'ch3',
-      title: '草船借箭',
-      emoji: '🏹',
-      story: '周瑜想考考诸葛亮，让他十天造出十万支箭。诸葛亮说：“三天就够了！”他做了许多草人放在船上，趁大雾天把船开到曹营前。曹军射出的箭，全都扎在了草人身上。',
+      title: '孟德献刀',
+      emoji: '🗡️',
+      story: '董卓很凶，控制了朝廷。曹操想除掉他，就借来一把宝刀，假装要给董卓看刀。董卓刚转过身，曹操正要动手，董卓从镜子里看见了！曹操赶紧说：“我是来献刀的。”然后骑上马飞快地逃走了。',
       card: {
-        emoji: '🏹',
-        name: '草船借箭',
-        desc: '诸葛亮用草人，在大雾天借到了十万支箭。'
+        emoji: '🗡️',
+        name: '孟德献刀',
+        desc: '曹操借献刀之名去刺杀董卓，失败后机智脱身。'
       },
       questions: [
         {
           id: 'ch3-q1', subject: 'math', type: 'choice',
-          prompt: '每条船上有 6 个草人，2 条船上一共有多少个草人？',
-          options: ['10 个', '12 个', '14 个'],
-          answer: '12 个'
+          prompt: '宝刀的刀鞘上有 6 颗宝石，刀柄上有 4 颗，一共有多少颗？',
+          options: ['9 颗', '10 颗', '11 颗'],
+          answer: '10 颗'
         },
         {
           id: 'ch3-q2', subject: 'math', type: 'choice',
-          prompt: '一条船借到 8 支箭，另一条船借到 9 支箭，一共借到多少支？',
-          hint: '8 + 2 = 10，10 + 7 = 17。',
-          options: ['16 支', '17 支', '18 支'],
-          answer: '17 支'
+          prompt: '董卓的卫兵有 15 人，追曹操时跑散了 8 人，还剩几人？',
+          hint: '15 - 5 = 10，再减 3。',
+          options: ['6 人', '7 人', '8 人'],
+          answer: '7 人'
         },
         {
           id: 'ch3-q3', subject: 'math', type: 'choice',
-          prompt: '20 - 5 = ?',
-          options: ['14', '15', '16'],
-          answer: '15'
+          prompt: '曹操骑马先跑了 4 里，又跑了 8 里，一共跑了多少里？',
+          options: ['11 里', '12 里', '13 里'],
+          answer: '12 里'
         },
         {
           id: 'ch3-q4', subject: 'chinese', type: 'choice',
-          prompt: '看拼音，选出正确的词语：jiè jiàn',
-          options: ['借箭', '借见', '借件'],
-          answer: '借箭'
+          prompt: '看拼音，选出正确的词语：bǎo dāo',
+          options: ['宝刀', '保刀', '宝到'],
+          answer: '宝刀'
         },
         {
           id: 'ch3-q5', subject: 'chinese', type: 'choice',
-          prompt: '填上合适的量词：一（ ）船',
-          options: ['条', '只', '张'],
-          answer: '条'
+          prompt: '填上合适的量词：一（ ）宝刀',
+          options: ['把', '只', '条'],
+          answer: '把'
         },
         {
           id: 'ch3-q6', subject: 'chinese', type: 'choice',
-          prompt: '“多”的反义词是？',
-          options: ['少', '大', '高'],
-          answer: '少'
+          prompt: '“快”的反义词是？',
+          options: ['慢', '飞', '跑'],
+          answer: '慢'
         },
         {
           id: 'ch3-q7', subject: 'english', type: 'spell',
-          prompt: '拼出“船”的英文单词',
-          meaning: '船', emoji: '⛵',
-          word: 'boat', answer: 'boat',
-          speak: 'boat'
+          prompt: '拼出“跑”的英文单词',
+          meaning: '跑', emoji: '🏃',
+          word: 'run', answer: 'run',
+          speak: 'run'
         },
         {
           id: 'ch3-q8', subject: 'english', type: 'choice',
-          prompt: '— How many boats? — ____ boats.',
-          speak: 'How many boats? Two boats.',
-          options: ['Two', 'Too', 'To'],
-          answer: 'Two'
+          prompt: 'Cao Cao has a ____. It is fast.（曹操有一匹马，它跑得很快）',
+          speak: 'Cao Cao has a horse. It is fast.',
+          options: ['horse', 'house', 'mouse'],
+          answer: 'horse'
         }
       ]
     },
     {
       id: 'ch4',
-      title: '赤壁之战',
-      emoji: '🔥',
-      story: '曹操的船都用铁链连在一起，看起来很威风。周瑜和黄盖决定用火攻。黄盖假装投降，带着装满柴草和油的船靠近曹营，点燃了大火。曹操的船连在一起跑不掉，打了大败仗。',
+      title: '温酒斩华雄',
+      emoji: '🍶',
+      story: '董卓的大将华雄非常厉害，一连打败了好几员大将，大家都很害怕。关羽站出来说：“让我去！”曹操给他倒了一杯热酒。关羽说：“等我回来再喝。”不一会儿，关羽就提着华雄回来了，那杯酒还是温的！',
       card: {
-        emoji: '🔥',
-        name: '赤壁之战',
-        desc: '黄盖用火攻，打败了曹操的大军。'
+        emoji: '🍶',
+        name: '温酒斩华雄',
+        desc: '酒还没凉，关羽就打败了华雄回来了。'
       },
       questions: [
         {
           id: 'ch4-q1', subject: 'math', type: 'choice',
-          prompt: '曹营一共有 16 条船，烧着了 7 条，还有几条没烧着？',
-          options: ['8 条', '9 条', '10 条'],
-          answer: '9 条'
+          prompt: '盟军先派了 4 员大将，又派了 5 员，一共派了几员？',
+          options: ['8 员', '9 员', '10 员'],
+          answer: '9 员'
         },
         {
           id: 'ch4-q2', subject: 'math', type: 'choice',
-          prompt: '9 + 9 = ?',
-          hint: '9 + 1 = 10，再加 8。',
-          options: ['17', '18', '19'],
-          answer: '18'
+          prompt: '关羽出战是 9 时，过 1 小时回来。回来时是几时？',
+          options: ['9 时', '10 时', '11 时'],
+          answer: '10 时'
         },
         {
           id: 'ch4-q3', subject: 'math', type: 'choice',
-          prompt: '黄盖的船上有 12 捆柴草，又搬来 5 捆，一共有多少捆？',
-          options: ['16 捆', '17 捆', '18 捆'],
-          answer: '17 捆'
+          prompt: '16 - 9 = ?',
+          hint: '16 - 6 = 10，再减 3。',
+          options: ['6', '7', '8'],
+          answer: '7'
         },
         {
           id: 'ch4-q4', subject: 'chinese', type: 'choice',
-          prompt: '看拼音，选出正确的词语：chì bì',
-          options: ['赤壁', '赤毕', '翅壁'],
-          answer: '赤壁'
+          prompt: '看拼音，选出正确的词语：wēn jiǔ',
+          options: ['温酒', '温九', '文酒'],
+          answer: '温酒'
         },
         {
           id: 'ch4-q5', subject: 'chinese', type: 'choice',
-          prompt: '“烧”字的偏旁是？',
-          options: ['火', '木', '水'],
-          answer: '火'
+          prompt: '填上合适的量词：一（ ）酒',
+          options: ['杯', '只', '条'],
+          answer: '杯'
         },
         {
           id: 'ch4-q6', subject: 'chinese', type: 'choice',
-          prompt: '《对韵歌》填空：云对（ ），雪对风。',
-          options: ['雨', '花', '虫'],
-          answer: '雨'
+          prompt: '“热”的反义词是？',
+          options: ['冷', '甜', '高'],
+          answer: '冷'
         },
         {
           id: 'ch4-q7', subject: 'english', type: 'spell',
-          prompt: '拼出“火”的英文单词',
-          meaning: '火', emoji: '🔥',
-          word: 'fire', answer: 'fire',
-          speak: 'fire'
+          prompt: '拼出“热的”的英文单词',
+          meaning: '热的', emoji: '🔥',
+          word: 'hot', answer: 'hot',
+          speak: 'hot'
         },
         {
           id: 'ch4-q8', subject: 'english', type: 'choice',
-          prompt: 'The fire is ____.（火是红色的）',
-          speak: 'The fire is red.',
+          prompt: 'Guan Yu is very ____.（关羽非常快）',
+          speak: 'Guan Yu is very fast.',
+          options: ['fast', 'slow', 'tall'],
+          answer: 'fast'
+        }
+      ]
+    },
+    {
+      id: 'ch5',
+      title: '三英战吕布',
+      emoji: '⚔️',
+      story: '董卓的大将吕布是天下第一勇将，骑着赤兔马，拿着方天画戟，没人打得过他。虎牢关前，张飞先冲上去，关羽、刘备也一起上阵，三兄弟围着吕布打得难解难分。吕布打不过三个人，只好骑马退走了。',
+      card: {
+        emoji: '⚔️',
+        name: '三英战吕布',
+        desc: '刘备、关羽、张飞三兄弟在虎牢关大战吕布。'
+      },
+      questions: [
+        {
+          id: 'ch5-q1', subject: 'math', type: 'choice',
+          prompt: '虎牢关上有 15 面旗，被风吹倒了 7 面，还剩几面？',
+          options: ['7 面', '8 面', '9 面'],
+          answer: '8 面'
+        },
+        {
+          id: 'ch5-q2', subject: 'math', type: 'choice',
+          prompt: '三兄弟有 3 人，吕布只有 1 人。三兄弟比吕布多几人？',
+          options: ['1 人', '2 人', '3 人'],
+          answer: '2 人'
+        },
+        {
+          id: 'ch5-q3', subject: 'math', type: 'choice',
+          prompt: '8 + 6 = ?',
+          hint: '8 + 2 = 10，10 + 4 = 14。',
+          options: ['13', '14', '15'],
+          answer: '14'
+        },
+        {
+          id: 'ch5-q4', subject: 'chinese', type: 'choice',
+          prompt: '看拼音，选出正确的词语：lǚ bù',
+          options: ['吕布', '吕步', '旅布'],
+          answer: '吕布'
+        },
+        {
+          id: 'ch5-q5', subject: 'chinese', type: 'choice',
+          prompt: '填上合适的量词：一（ ）马',
+          options: ['匹', '只', '条'],
+          answer: '匹'
+        },
+        {
+          id: 'ch5-q6', subject: 'chinese', type: 'choice',
+          prompt: '“三”字一共有几笔？',
+          options: ['2 笔', '3 笔', '4 笔'],
+          answer: '3 笔'
+        },
+        {
+          id: 'ch5-q7', subject: 'english', type: 'spell',
+          prompt: '拼出“大的”的英文单词',
+          meaning: '大的', emoji: '🐘',
+          word: 'big', answer: 'big',
+          speak: 'big'
+        },
+        {
+          id: 'ch5-q8', subject: 'english', type: 'choice',
+          prompt: 'Lü Bu is very ____.（吕布非常高）',
+          speak: 'Lü Bu is very tall.',
+          options: ['tall', 'small', 'slow'],
+          answer: 'tall'
+        }
+      ]
+    },
+    {
+      id: 'ch6',
+      title: '连环计',
+      emoji: '🌸',
+      story: '王允想除掉董卓，可董卓有吕布保护。王允发现董卓和吕布都喜欢美丽的貂蝉，就想出一条连环计。他先把貂蝉许给吕布，又把她送给董卓。吕布气坏了，最后和王允一起除掉了董卓。',
+      card: {
+        emoji: '🌸',
+        name: '连环计',
+        desc: '王允用连环计离间董卓和吕布，除掉了董卓。'
+      },
+      questions: [
+        {
+          id: 'ch6-q1', subject: 'math', type: 'choice',
+          prompt: '王允的花园里有 9 朵牡丹，又开了 6 朵，一共有多少朵？',
+          options: ['14 朵', '15 朵', '16 朵'],
+          answer: '15 朵'
+        },
+        {
+          id: 'ch6-q2', subject: 'math', type: 'choice',
+          prompt: '20 - 7 = ?',
+          hint: '20 - 10 = 10，再加 3。',
+          options: ['12', '13', '14'],
+          answer: '13'
+        },
+        {
+          id: 'ch6-q3', subject: 'math', type: 'choice',
+          prompt: '吕布有 10 个士兵，董卓有 8 个士兵，一共有几个士兵？',
+          options: ['17 个', '18 个', '19 个'],
+          answer: '18 个'
+        },
+        {
+          id: 'ch6-q4', subject: 'chinese', type: 'choice',
+          prompt: '看拼音，选出正确的词语：diāo chán',
+          options: ['貂蝉', '刁蝉', '雕蝉'],
+          answer: '貂蝉'
+        },
+        {
+          id: 'ch6-q5', subject: 'chinese', type: 'choice',
+          prompt: '填上合适的量词：一（ ）花',
+          options: ['朵', '只', '条'],
+          answer: '朵'
+        },
+        {
+          id: 'ch6-q6', subject: 'chinese', type: 'choice',
+          prompt: '“美”的反义词是？',
+          options: ['丑', '好', '大'],
+          answer: '丑'
+        },
+        {
+          id: 'ch6-q7', subject: 'english', type: 'spell',
+          prompt: '拼出“花”的英文单词',
+          meaning: '花', emoji: '🌸',
+          word: 'flower', answer: 'flower',
+          speak: 'flower'
+        },
+        {
+          id: 'ch6-q8', subject: 'english', type: 'choice',
+          prompt: 'Diaochan is very ____.（貂蝉非常美）',
+          speak: 'Diaochan is very beautiful.',
+          options: ['beautiful', 'ugly', 'hungry'],
+          answer: 'beautiful'
+        }
+      ]
+    },
+    {
+      id: 'ch7',
+      title: '煮酒论英雄',
+      emoji: '🫖',
+      story: '刘备暂时住在曹操那里，每天在园子里种菜。一天，曹操请刘备喝酒，问：“天下谁是英雄？”刘备说了好几个人，曹操都摇头。最后曹操指着刘备说：“天下英雄，只有你和我！”刘备吓了一跳，筷子都掉了。正好天上打雷，刘备就说：“是雷声吓到我了。”',
+      card: {
+        emoji: '🫖',
+        name: '煮酒论英雄',
+        desc: '曹操说天下英雄只有他和刘备，刘备借雷声掩饰了惊慌。'
+      },
+      questions: [
+        {
+          id: 'ch7-q1', subject: 'math', type: 'choice',
+          prompt: '曹操和刘备一共喝了 12 杯酒，刘备喝了 5 杯，曹操喝了几杯？',
+          options: ['6 杯', '7 杯', '8 杯'],
+          answer: '7 杯'
+        },
+        {
+          id: 'ch7-q2', subject: 'math', type: 'choice',
+          prompt: '园子里有 8 棵青菜，刘备又种了 9 棵，一共有多少棵？',
+          hint: '8 + 2 = 10，10 + 7 = 17。',
+          options: ['16 棵', '17 棵', '18 棵'],
+          answer: '17 棵'
+        },
+        {
+          id: 'ch7-q3', subject: 'math', type: 'choice',
+          prompt: '9 + 6 = ?',
+          options: ['14', '15', '16'],
+          answer: '15'
+        },
+        {
+          id: 'ch7-q4', subject: 'chinese', type: 'choice',
+          prompt: '看拼音，选出正确的词语：yīng xióng',
+          options: ['英雄', '英熊', '因雄'],
+          answer: '英雄'
+        },
+        {
+          id: 'ch7-q5', subject: 'chinese', type: 'choice',
+          prompt: '填上合适的量词：一（ ）筷子',
+          options: ['双', '只', '条'],
+          answer: '双'
+        },
+        {
+          id: 'ch7-q6', subject: 'chinese', type: 'choice',
+          prompt: '“雷”字可以和哪个字组成词语？',
+          options: ['雷雨', '雷花', '雷书'],
+          answer: '雷雨'
+        },
+        {
+          id: 'ch7-q7', subject: 'english', type: 'spell',
+          prompt: '拼出“雨”的英文单词',
+          meaning: '雨', emoji: '🌧️',
+          word: 'rain', answer: 'rain',
+          speak: 'rain'
+        },
+        {
+          id: 'ch7-q8', subject: 'english', type: 'choice',
+          prompt: '— ____ is the hero? — You and me.',
+          speak: 'Who is the hero? You and me.',
+          options: ['Who', 'What', 'Where'],
+          answer: 'Who'
+        }
+      ]
+    },
+    {
+      id: 'ch8',
+      title: '白马坡',
+      emoji: '🏹',
+      story: '袁绍派大将颜良进攻白马，曹军打不过他。曹操请关羽出马。关羽骑上赤兔马，冲进敌阵，颜良还没反应过来，就被关羽打败了。曹操高兴极了，更加佩服关羽。',
+      card: {
+        emoji: '🏹',
+        name: '白马坡',
+        desc: '关羽骑着赤兔马冲进敌阵，打败了大将颜良。'
+      },
+      questions: [
+        {
+          id: 'ch8-q1', subject: 'math', type: 'choice',
+          prompt: '白马坡有 13 个曹军士兵，又来了 6 个，一共有多少个？',
+          hint: '13 + 6，先算 3 + 6 = 9。',
+          options: ['18 个', '19 个', '20 个'],
+          answer: '19 个'
+        },
+        {
+          id: 'ch8-q2', subject: 'math', type: 'choice',
+          prompt: '颜良的军队有 18 面旗，被冲倒了 9 面，还剩几面？',
+          options: ['8 面', '9 面', '10 面'],
+          answer: '9 面'
+        },
+        {
+          id: 'ch8-q3', subject: 'math', type: 'choice',
+          prompt: '20 - 6 = ?',
+          options: ['13', '14', '15'],
+          answer: '14'
+        },
+        {
+          id: 'ch8-q4', subject: 'chinese', type: 'choice',
+          prompt: '看拼音，选出正确的词语：bái mǎ',
+          options: ['白马', '百马', '白码'],
+          answer: '白马'
+        },
+        {
+          id: 'ch8-q5', subject: 'chinese', type: 'choice',
+          prompt: '“坡”字的偏旁是？',
+          options: ['土', '木', '水'],
+          answer: '土'
+        },
+        {
+          id: 'ch8-q6', subject: 'chinese', type: 'choice',
+          prompt: '“高兴”的反义词是？',
+          options: ['难过', '快乐', '开心'],
+          answer: '难过'
+        },
+        {
+          id: 'ch8-q7', subject: 'english', type: 'spell',
+          prompt: '拼出“白色的”的英文单词',
+          meaning: '白色的', emoji: '🏳️',
+          word: 'white', answer: 'white',
+          speak: 'white'
+        },
+        {
+          id: 'ch8-q8', subject: 'english', type: 'choice',
+          prompt: 'The horse is ____.（这匹马是红色的）',
+          speak: 'The horse is red.',
           options: ['red', 'blue', 'green'],
           answer: 'red'
         }
       ]
     },
     {
-      id: 'ch5',
-      title: '空城计',
-      emoji: '🎼',
-      story: '城里没有兵，司马懿却带着大军来到城下。诸葛亮一点也不慌，他打开城门，自己坐在城楼上弹琴。司马懿想：“诸葛亮这么镇定，城里一定有埋伏！”于是下令退兵。',
+      id: 'ch9',
+      title: '千里走单骑',
+      emoji: '🐎',
+      story: '关羽听说刘备在袁绍那里，就决定去找大哥。曹操送给他很多金银和官印，他一样都没带走，只骑上赤兔马出发了。一路上，他闯过了五道关口，终于和大哥刘备、三弟张飞重新团聚。',
       card: {
-        emoji: '🎼',
-        name: '空城计',
-        desc: '诸葛亮在城楼上弹琴，用镇定吓退了司马懿。'
+        emoji: '🐎',
+        name: '千里走单骑',
+        desc: '关羽不要金银，骑上赤兔马，闯过五关回到兄弟身边。'
       },
       questions: [
         {
-          id: 'ch5-q1', subject: 'math', type: 'choice',
-          prompt: '城楼上原来有 5 个灯笼，又挂了 6 个，一共有多少个灯笼？',
-          options: ['10 个', '11 个', '12 个'],
-          answer: '11 个'
+          id: 'ch9-q1', subject: 'math', type: 'choice',
+          prompt: '关羽一共要闯 5 道关口，已经过了 3 道，还有几道？',
+          options: ['1 道', '2 道', '3 道'],
+          answer: '2 道'
         },
         {
-          id: 'ch5-q2', subject: 'math', type: 'choice',
-          prompt: '20 - 8 = ?',
-          hint: '20 - 10 = 10，再加 2。',
-          options: ['11', '12', '13'],
-          answer: '12'
+          id: 'ch9-q2', subject: 'math', type: 'choice',
+          prompt: '关羽骑马先走了 9 里，又走了 8 里，一共走了多少里？',
+          hint: '9 + 1 = 10，10 + 7 = 17。',
+          options: ['16 里', '17 里', '18 里'],
+          answer: '17 里'
         },
         {
-          id: 'ch5-q3', subject: 'math', type: 'choice',
-          prompt: '城楼上有 14 面旗子，被风吹倒了 6 面，还立着几面？',
-          options: ['7 面', '8 面', '9 面'],
-          answer: '8 面'
+          id: 'ch9-q3', subject: 'math', type: 'choice',
+          prompt: '15 - 8 = ?',
+          hint: '15 - 5 = 10，再减 3。',
+          options: ['6', '7', '8'],
+          answer: '7'
         },
         {
-          id: 'ch5-q4', subject: 'chinese', type: 'choice',
-          prompt: '看拼音，选出正确的词语：kōng chéng',
-          options: ['空城', '空成', '恐城'],
-          answer: '空城'
+          id: 'ch9-q4', subject: 'chinese', type: 'choice',
+          prompt: '看拼音，选出正确的词语：guān kǒu',
+          options: ['关口', '关扣', '观口'],
+          answer: '关口'
         },
         {
-          id: 'ch5-q5', subject: 'chinese', type: 'choice',
-          prompt: '“开”的反义词是？',
-          options: ['关', '门', '走'],
-          answer: '关'
+          id: 'ch9-q5', subject: 'chinese', type: 'choice',
+          prompt: '填上合适的量词：一（ ）关口',
+          options: ['道', '只', '朵'],
+          answer: '道'
         },
         {
-          id: 'ch5-q6', subject: 'chinese', type: 'choice',
-          prompt: '填上合适的量词：一（ ）士兵',
-          options: ['名', '头', '匹'],
-          answer: '名'
+          id: 'ch9-q6', subject: 'chinese', type: 'choice',
+          prompt: '“来”的反义词是？',
+          options: ['去', '走', '回'],
+          answer: '去'
         },
         {
-          id: 'ch5-q7', subject: 'english', type: 'spell',
-          prompt: '拼出“打开”的英文单词',
-          meaning: '打开', emoji: '🚪',
-          word: 'open', answer: 'open',
-          speak: 'open'
+          id: 'ch9-q7', subject: 'english', type: 'spell',
+          prompt: '拼出“五”的英文单词',
+          meaning: '五', emoji: '✋',
+          word: 'five', answer: 'five',
+          speak: 'five'
         },
         {
-          id: 'ch5-q8', subject: 'english', type: 'choice',
-          prompt: 'Please ____ down.（请坐下）',
-          speak: 'Please sit down.',
-          options: ['sit', 'stand', 'run'],
-          answer: 'sit'
+          id: 'ch9-q8', subject: 'english', type: 'choice',
+          prompt: 'The horse can ____.（这匹马会跑）',
+          speak: 'The horse can run.',
+          options: ['run', 'sleep', 'eat'],
+          answer: 'run'
+        }
+      ]
+    },
+    {
+      id: 'ch10',
+      title: '官渡之战',
+      emoji: '🔥',
+      story: '袁绍带着十万大军，曹操的兵少得多，粮食也快吃完了。这时袁绍的谋士许攸来投奔曹操，告诉他袁绍的粮食都放在乌巢。曹操亲自带兵，连夜赶到乌巢，一把火烧光了袁绍的粮草。袁绍的军队大乱，曹操以少胜多，赢得了官渡之战。',
+      card: {
+        emoji: '🔥',
+        name: '官渡之战',
+        desc: '曹操火烧乌巢，以少胜多，打败了袁绍的大军。'
+      },
+      questions: [
+        {
+          id: 'ch10-q1', subject: 'math', type: 'choice',
+          prompt: '乌巢有 16 座粮仓，曹操烧了 9 座，还剩几座？',
+          hint: '16 - 6 = 10，再减 3。',
+          options: ['6 座', '7 座', '8 座'],
+          answer: '7 座'
+        },
+        {
+          id: 'ch10-q2', subject: 'math', type: 'choice',
+          prompt: '曹操连夜赶路，第一天走了 7 里，第二天走了 6 里，一共走了多少里？',
+          hint: '7 + 3 = 10，10 + 3 = 13。',
+          options: ['12 里', '13 里', '14 里'],
+          answer: '13 里'
+        },
+        {
+          id: 'ch10-q3', subject: 'math', type: 'choice',
+          prompt: '9 + 9 = ?',
+          hint: '9 + 1 = 10，再加 8。',
+          options: ['17', '18', '19'],
+          answer: '18'
+        },
+        {
+          id: 'ch10-q4', subject: 'chinese', type: 'choice',
+          prompt: '看拼音，选出正确的词语：wū cháo',
+          options: ['乌巢', '鸟巢', '乌朝'],
+          answer: '乌巢'
+        },
+        {
+          id: 'ch10-q5', subject: 'chinese', type: 'choice',
+          prompt: '填上合适的量词：一（ ）粮仓',
+          options: ['座', '只', '条'],
+          answer: '座'
+        },
+        {
+          id: 'ch10-q6', subject: 'chinese', type: 'choice',
+          prompt: '“少”的反义词是？',
+          options: ['多', '小', '大'],
+          answer: '多'
+        },
+        {
+          id: 'ch10-q7', subject: 'english', type: 'spell',
+          prompt: '拼出“食物”的英文单词',
+          meaning: '食物', emoji: '🍚',
+          word: 'food', answer: 'food',
+          speak: 'food'
+        },
+        {
+          id: 'ch10-q8', subject: 'english', type: 'choice',
+          prompt: 'Cao Cao is ____.（曹操很高兴）',
+          speak: 'Cao Cao is happy.',
+          options: ['happy', 'sad', 'hungry'],
+          answer: 'happy'
         }
       ]
     }

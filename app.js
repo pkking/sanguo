@@ -3,7 +3,7 @@
   'use strict';
 
   var DATA = window.SANGUO_DATA;
-  var STORAGE_KEY = 'sanguo-progress-v1';
+  var STORAGE_KEY = 'sanguo-progress-v2';
   var app = document.getElementById('app');
 
   var SUBJECT_LABEL = { math: '数学', chinese: '语文', english: '英语' };

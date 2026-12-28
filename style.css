@@ -95,7 +95,9 @@ button:disabled { cursor: default; }
 .herd svg, .rider svg { display: block; width: 100%; transition: transform .2s; }
 .herd button:is(:focus-visible,:hover,:active) svg { transform: translateY(-8px) rotate(-6deg); }
 .herd b { display: inline-block; background: #ffdf68; border: 2px solid #693618; border-radius: 18px; padding: 3px 14px; box-shadow: 0 3px #693618; }
-.route-title { margin: 21px 0 0; display: flex; justify-content: space-between; color: #754623; }
+.route-title { margin: 21px 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; color: #754623; }
+.route-title .btn-speak { margin: 0; padding-inline: 8px; }
+[data-auto-voice][aria-pressed="false"] { background: #eee9e0; color: #635446; }
 .route-title strong { font-size: 21px; }
 .ride { aspect-ratio: 3.3; max-height: 185px; width: 100%; border-radius: 18px; overflow: hidden; margin: 0; }
 .rider { position: absolute; width: 23%; bottom: 6%; transition: left .8s ease-in-out; }
@@ -191,6 +193,31 @@ button:focus-visible { outline: 3px solid #1557a6; outline-offset: 3px; }
 .chapter-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .chapter-title { font-size: 20px; font-weight: 800; }
 .chapter-status { font-size: 13px; color: var(--ink-soft); }
+.roadworks {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding: 16px 12px;
+  border: 2px dashed #cf9132;
+  border-radius: 22px;
+  background: #fff1c9;
+  color: #71401c;
+}
+.work-sign { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 15px; color: inherit; border: 0; background: none; width: 100%; padding: 0; text-align: left; }
+.work-sign > span:first-child { font-size: 38px; }
+.work-sign strong { font-size: 19px; }
+.roadworks ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 4px;
+  margin: 14px 0 0;
+  border-top: 1px dashed #cf9132;
+  padding: 12px 0 0;
+  text-align: center;
+  font-weight: 800;
+}
+.roadworks li span { display: block; font-size: 30px; }
+
 .chapter-check { font-size: 22px; }
 
 .footer { text-align: center; margin-top: auto; padding-top: 26px; color: var(--ink-soft); font-size: 14px; }
@@ -400,8 +427,32 @@ button:focus-visible { outline: 3px solid #1557a6; outline-offset: 3px; }
 }
 .earned-star { display: inline-block; margin-left: 4px; font-size: 26px; color: #ffcf3f; -webkit-text-stroke: 1px #b7791f; animation: earned .5s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes earned { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
-.feedback.correct { animation: cheer-pop .35s ease; }
-@keyframes cheer-pop { 40% { transform: scale(1.14); } }
+.victory {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px auto 8px;
+  width: fit-content;
+  padding: 4px 14px;
+  background: #fff1c9;
+  border-radius: 20px;
+  font-size: 18px;
+  color: #814526;
+  animation: pop .32s ease-out;
+}
+.victory span { font-size: 34px; line-height: 1.25; animation: salute .85s ease-in-out; }
+.jump { --pose: translateY(-18px) rotate(-12deg); --entry: translateY(16px); }
+.roll { --pose: rotate(360deg); --entry: scale(.94) rotate(-2deg); }
+.wave { --pose: rotate(-45deg); --entry: rotate(2deg) translateY(8px); }
+.fly { --pose: translate(12px,-12px) rotate(16deg); --entry: translateX(-16px); }
+@keyframes salute {
+  35% { transform: var(--pose); }
+  70% { transform: translateY(3px) scale(1.12,.9); }
+  85% { transform: translateY(-4px); }
+}
+.arrive { animation: arrive .34s cubic-bezier(.2,1.4,.4,1); }
+@keyframes arrive { from { transform: var(--entry); opacity: .55; } }
 .star-rating { margin: 0; font-size: 44px; line-height: 1; color: #ffcf3f; display: flex; align-items: center; gap: 4px; justify-content: center; flex-wrap: wrap; }
 .star-rating span { -webkit-text-stroke: 2px #b7791f; animation: earned .5s cubic-bezier(.2,1.6,.4,1) both; }
 .star-rating span:nth-child(2) { animation-delay: .18s; }
@@ -437,6 +488,7 @@ button:focus-visible { outline: 3px solid #1557a6; outline-offset: 3px; }
   .option { padding: 10px; }
 }
 @media (min-width: 560px) {
+  .roadworks ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .choices { flex-direction: row; }
   .option { flex: 1; font-size: 20px; padding: 18px 10px; }
 }

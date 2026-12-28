@@ -8,6 +8,16 @@
 
   var SUBJECT_LABEL = { math: '数学', chinese: '语文', english: '英语' };
 
+  // 仅作预告，保持可玩章节、解锁顺序与旧存档一致。
+  var previews = [
+    ['🏠', '三顾茅庐'], ['🏹', '草船借箭'],
+    ['🔥', '赤壁之战'], ['🎼', '空城计']
+  ];
+  var lines = window.Narration;
+  var voice = window.Voice;
+  var victories = [['🐴', 'jump'], ['🍑', 'roll'], ['🪶', 'wave'], ['💌', 'fly']];
+  var lastVictory = -1;
+
   var progress = loadProgress();
   var view = { name: 'home' };
   var quiz = null;
@@ -79,15 +89,8 @@
 
   /* ---------- 朗读 ---------- */
 
-  function speak(text, lang) {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = lang || 'zh-CN';
-      u.rate = 0.9;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* 忽略 */ }
+  function encourage(choices) {
+    voice.speak(choices[Math.floor(Math.random() * choices.length)], 'zh-CN', true);
   }
 
   /* ---------- 工具 ---------- */
@@ -114,11 +117,13 @@
   /* ---------- 视图切换 ---------- */
 
   function render() {
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    voice.stop();
     if (view.name === 'home') renderHome();
     else if (view.name === 'story') renderStory(view.chapterIndex);
     else if (view.name === 'quiz') renderQuiz();
     else if (view.name === 'reward') renderReward(view.chapterIndex);
+    var toggle = app.querySelector('[data-auto-voice]');
+    if (toggle) voice.bind(toggle);
     window.scrollTo(0, 0);
   }
 
@@ -147,7 +152,7 @@
         '<p>点一匹小马，去' + esc(destination.title === '桃园结义' ? '桃园' : '第 ' + (target + 1) + ' 关') + '送信！</p>' +
         trail.scene(horse) +
       '</header>' +
-      '<div class="route-title"><strong>送信路线</strong><span>英雄卡 ' + done + ' / ' + total + '</span></div>' +
+      '<div class="route-title"><strong>送信路线</strong><button class="btn-speak small" data-auto-voice></button><span>英雄卡 ' + done + ' / ' + total + '</span></div>' +
       '<main class="chapter-list">';
 
     DATA.chapters.forEach(function (ch, i) {
@@ -167,13 +172,19 @@
         '</button>';
     });
 
-    html += '</main>' +
+    html += '<section class="roadworks" aria-label="后续故事预告">' +
+      '<button class="work-sign" data-action="hear-preview"><span aria-hidden="true">👷‍♂️</span>' +
+      '<span><strong>后续故事 · 爸爸施工中 🚧</strong><br>叮叮当！爸爸在给小马铺新路啦！ 🔊</span></button>' +
+      '<ul>' + previews.map(function (stop) {
+        return '<li><span aria-hidden="true">' + stop[0] + '</span>' + esc(stop[1]) + '</li>';
+      }).join('') + '</ul></section></main>' +
       '<footer class="footer">' +
         '<p>答对题目，帮三国英雄过关！</p>' +
       '</footer>';
 
     app.innerHTML = html;
 
+    app.querySelector('[data-action="hear-preview"]').onclick = () => voice.speak(lines.construction);
     app.querySelectorAll('[data-horse]').forEach(function (btn) {
       btn.onclick = function () {
         horse = Number(btn.dataset.horse);
@@ -219,7 +230,7 @@
 
     app.querySelector('[data-action="home"]').addEventListener('click', goHome);
     app.querySelector('[data-action="speak-story"]').addEventListener('click', function () {
-      speak(ch.story, 'zh-CN');
+      voice.speak(ch.story);
     });
     app.querySelector('[data-action="start-quiz"]').addEventListener('click', function () {
       startQuiz(index);
@@ -244,6 +255,7 @@
       chapterIndex: chapterIndex,
       index: resume ? trip.step : 0,
       questions: ch.questions,
+      streak: resume && [1, 2].includes(trip.streak) ? trip.streak : 0,
       cheer: resume && Number.isInteger(trip.cheer) ? trip.cheer : 0,
       misses: resume && [1, 2].includes(trip.misses) ? trip.misses : 0,
       draft: resume && typeof trip.draft === 'string' ? trip.draft : '',
@@ -285,9 +297,11 @@
       checkpoint();
       if (quiz.misses === 2) {
         render();
+        encourage(lines.retry);
         return;
       }
     }
+    encourage(lines.retry);
     showFeedback('wrong', '再试一次吧！');
     if (q.hint) showHint(q.hint);
   }
@@ -331,7 +345,8 @@
         '<div class="question-card">' +
           '<span class="subject-badge ' + q.subject + '">' + SUBJECT_LABEL[q.subject] + badge + '</span>' +
           '<h2 class="question-prompt">' + esc(prompt) + '</h2>' + guide +
-          '<button class="btn-speak small" data-action="speak-question">🔊 听一听</button>' +
+          '<div><button class="btn-speak small" data-action="speak-question">🔊 听一听</button> ' +
+          '<button class="btn-speak small" data-auto-voice></button></div>' +
           '<div class="answer-area" id="answer-area"></div>' +
           '<div class="feedback" id="feedback" role="status"></div>' +
           '<div class="hint" id="hint"></div>' +
@@ -345,18 +360,31 @@
     var speakBtn = app.querySelector('[data-action="speak-question"]');
     if (speakBtn) {
       speakBtn.addEventListener('click', function () {
-        speak(q.speak || prompt, q.subject === 'english' ? 'en-US' : 'zh-CN');
+        voice.speak(lines.question(q), q.subject === 'english' ? 'en-US' : 'zh-CN');
       });
     }
 
     app.querySelector('summary').onclick = function () {
-      if (!this.parentElement.open) speak(ch.story);
-      else window.speechSynthesis?.cancel();
+      if (!this.parentElement.open) voice.speak(ch.story);
+      else voice.stop();
     };
     if (quiz.misses === 1 && q.hint) showHint(q.hint);
     if (q.type === 'number' || q.type === 'pair') renderFill(q);
     else if (q.type === 'choice') renderChoice(q);
     else renderSpell(q);
+  }
+
+  function celebrate(feedback) {
+    // 从其余动画里等概率抽取，连续两题不会重复。
+    var pick = Math.floor(Math.random() * (victories.length - (lastVictory < 0 ? 0 : 1)));
+    if (lastVictory >= 0 && pick >= lastVictory) pick++;
+    lastVictory = pick;
+    var [icon, motion] = victories[pick];
+    var praise = lines.praise[pick];
+    var badge = document.createElement('div');
+    badge.className = 'victory ' + motion;
+    badge.innerHTML = '<span aria-hidden="true">' + icon + '</span>' + esc(praise);
+    feedback.prepend(badge);
   }
 
   function advance(message) {
@@ -376,6 +404,11 @@
     var feedback = document.getElementById('feedback');
     var comboText = streak >= 3 ? '🔥 连对 ' + streak + ' 题！' : streak === 2 ? '⚡ 连对 2 题！' : '';
     showFeedback('correct', [(message || ''), comboText, step === total ? '到城门啦！' : trail.name(horse) + '又跑了一段！'].filter(Boolean).join(' '));
+    celebrate(feedback);
+    var q = currentQuestion();
+    if (q.subject === 'english') voice.speak(q.word || lines.question(q), 'en-US', true);
+    else if (!firstTry) encourage(lines.comeback);
+    else voice.speak(streak === 3 ? lines.combo[0] : streak === 5 ? lines.combo[1] : lines.praise[lastVictory], 'zh-CN', true);
     feedback.dataset.streak = streak;
     var cheer = window.Cheer;
     var card = app.querySelector('.question-card');
@@ -476,7 +509,6 @@
     if (opt === q.answer) {
       btn.classList.add('correct');
       app.querySelectorAll('.option').forEach(function (b) { b.disabled = true; });
-      if (q.subject === 'english' && q.speak) speak(q.speak, 'en-US');
       advance();
     } else {
       quiz.wrongOptions[opt] = true;
@@ -555,12 +587,12 @@
       var guess = quiz.spell.picked.map(function (i) { return quiz.spell.tiles[i]; }).join('');
       if (guess.toLowerCase() === q.word.toLowerCase()) {
         quiz.feedback = 'correct';
-        speak(q.word, 'en-US');
         renderSpell(q);
         advance(q.word + ' = ' + q.meaning + '！');
         return;
       } else {
         playWrong();
+        encourage(lines.retry);
         var keep = 0;
         while (guess[keep] === q.word.toLowerCase()[keep]) keep++;
         quiz.spell.picked.length = keep;
@@ -601,11 +633,17 @@
   }
 
   function nextQuestion() {
-    if (!quiz) return;
+    if (!quiz || quiz.feedback !== 'correct') return;
+    var motion = victories[lastVictory][1];
     if (quiz.index === quiz.questions.length - 1) {
       finishChapter();
-      return;
+    } else {
+      advanceQuestion();
     }
+    app.querySelector('.question-card, .hero-card').classList.add('arrive', motion);
+  }
+
+  function advanceQuestion() {
     const subject = quiz.questions[quiz.index].subject;
     const sameSubject = quiz.questions[quiz.index + 1].subject === subject;
     quiz.streak = sameSubject && !quiz.misses && subject !== 'english' ? quiz.streak + 1 : 0;
@@ -640,6 +678,8 @@
     window.Cheer.rain();
     if (perfect) window.Cheer.streamers(card);
     playWin();
+    var final = completedCount() === DATA.chapters.length && ch === DATA.chapters.at(-1);
+    voice.speak(final ? lines.special : lines.victory[perfect ? 1 : 0], 'zh-CN', true);
   }
 
   /* ---------- 奖励页 ---------- */

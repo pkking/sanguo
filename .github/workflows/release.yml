@@ -1,0 +1,59 @@
+name: 发布三国小英雄
+on:
+  push:
+    tags: ['v*.*.*']
+
+# 同一时间只验证和部署一个候选版本，避免升级测试使用过期基准。
+concurrency:
+  group: sanguo-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 校验正式版本并找到上次成功部署的提交
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-version.mjs "$GITHUB_REF_NAME"
+          base=$(bash scripts/production-base.sh)
+          echo "BASE_REV=$base" >> "$GITHUB_ENV"
+          echo "测试升级 $base → $GITHUB_SHA"
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: 题库、旧档升级、完整通关、语音和布局检查
+        run: npm test
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

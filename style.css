@@ -221,6 +221,7 @@ button:focus-visible { outline: 3px solid #1557a6; outline-offset: 3px; }
 .chapter-check { font-size: 22px; }
 
 .footer { text-align: center; margin-top: auto; padding-top: 26px; color: var(--ink-soft); font-size: 14px; }
+.app-version { margin: 6px 0 0; font-size: 12px; }
 
 /* ---------- 顶栏 ---------- */
 

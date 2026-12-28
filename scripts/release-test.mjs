@@ -26,7 +26,9 @@ for (const file of files) {
 }
 if (version !== 'local') {
   const html = fs.readFileSync('_site/index.html', 'utf8');
-  fs.writeFileSync('_site/index.html', html.replace(/(\.(?:js|css))"/g, `$1?version=${version}"`));
+  assert.ok(html.includes('<meta name="app-version" content="开发版">'), '缺少版本标记');
+  fs.writeFileSync('_site/index.html', html.replace('<meta name="app-version" content="开发版">', `<meta name="app-version" content="${version}">`)
+    .replace(/(\.(?:js|css))"/g, `$1?version=${version}"`));
   fs.writeFileSync('_site/version.json', JSON.stringify({ version, commit: git('rev-parse', 'HEAD').toString().trim() }));
 }
 
@@ -174,6 +176,7 @@ async function compatibility(base) {
 
 async function playThrough() {
   const { page, click, save } = await session();
+  assert.equal(await page.locator('.app-version').textContent(), `版本 ${version === 'local' ? '开发版' : version}`);
   const count = await page.evaluate(() => SANGUO_DATA.chapters.length);
   assert.equal(await page.locator('.chapter-card:enabled').count(), 1);
   assert.equal(await page.locator('.chapter-card').count(), count);
@@ -203,6 +206,78 @@ async function playThrough() {
   assert.equal((await save()).trip, undefined);
   await page.close();
   console.log(`✓ ${count} 章逐题通关、动画、连点保护、英雄卡与刷新`);
+}
+
+async function scoring() {
+  async function play(game, wrongSteps, reloadAfterSpelling = false) {
+    for (let step = (await game.save()).trip.step; step < 8; step++) {
+      if (wrongSteps.includes(step)) {
+        if (step < 3) {
+          await game.key('0');
+          await game.click('.confirm');
+        } else if (step === 6) {
+          // Submit all letters with an incorrect first letter.
+          await game.page.evaluate(() => {
+            const tiles = [...document.querySelectorAll('.letter-tile')];
+            tiles.find(tile => tile.textContent !== 'f').click();
+            for (let i = 1; i < tiles.length; i++) document.querySelector('.letter-tile:not(:disabled)').click();
+          });
+          assert.ok(await game.page.locator('.feedback.wrong').isVisible());
+          if (reloadAfterSpelling) {
+            await game.page.reload();
+            await game.ride();
+            assert.equal((await game.save()).trip.misses, 1);
+          }
+        } else {
+          await game.page.locator('.option').getByText('friendly', { exact: true }).click();
+        }
+      }
+      if (step === 6 && !wrongSteps.length) {
+        await game.click('.letter-tile');
+        await game.click('button:text-is("清空重来")');
+        assert.equal((await game.save()).trip.misses, 0);
+      }
+      await solve(game.page);
+      await game.click('.quiz-actions button');
+    }
+  }
+  const stars = game => game.page.locator('.star-rating span:not(.off)').count();
+  for (const [wrong, expected] of [[[0, 1, 2, 6, 7], 1], [[0, 1, 2, 7], 2], [[0], 2], [[6], 2], [[7], 2], [[], 3]]) {
+    const game = await session();
+    await game.ride();
+    if (!wrong.length) {
+      // Editing is free, and refreshing before continuing cannot count a correct submission twice.
+      await game.key('0');
+      await game.click('button:text-is("撤回")');
+      await solve(game.page);
+      await game.page.reload();
+      await game.ride();
+      assert.equal((await game.save()).trip.firstTryCount, 0);
+    }
+    await play(game, wrong, wrong.length === 1 && wrong[0] === 6);
+    assert.equal(await stars(game), expected, `评分用例 ${wrong}`);
+    assert.equal(await game.page.locator('.star-rating.perfect').count(), Number(expected === 3));
+    await game.page.close();
+  }
+
+  const legacy = await session(original);
+  await legacy.ride();
+  for (let step = 0; step < 6; step++) {
+    if (step === 5) await legacy.page.locator('.option').getByText('刘备', { exact: true }).click();
+    await solve(legacy.page);
+    await legacy.click('.quiz-actions button');
+  }
+  await legacy.upgrade();
+  await legacy.ride();
+  assert.equal((await legacy.save()).trip.firstTryCount, null);
+  await play(legacy, []);
+  assert.equal(await stars(legacy), 1, '旧档用最后两题的连对数评星');
+  await legacy.click('[data-action=replay]');
+  assert.equal((await legacy.save()).trip.firstTryCount, 0);
+  await play(legacy, [7]);
+  assert.equal(await stars(legacy), 2, '重玩后按累计首次答对数评星');
+  await legacy.page.close();
+  console.log('✓ 累计评星、英语错误、刷新防重复计分、旧档评分及重玩');
 }
 
 async function experience() {
@@ -256,6 +331,7 @@ async function experience() {
 try {
   for (const base of bases) await compatibility(base);
   await playThrough();
+  await scoring();
   await experience();
   assert.deepEqual(errors, []);
 } finally {

@@ -180,6 +180,7 @@
       }).join('') + '</ul></section></main>' +
       '<footer class="footer">' +
         '<p>答对题目，帮三国英雄过关！</p>' +
+        '<p class="app-version">版本 ' + esc(document.querySelector('meta[name="app-version"]')?.content || '开发版') + '</p>' +
       '</footer>';
 
     app.innerHTML = html;
@@ -257,6 +258,8 @@
       questions: ch.questions,
       streak: resume && [1, 2].includes(trip.streak) ? trip.streak : 0,
       cheer: resume && Number.isInteger(trip.cheer) ? trip.cheer : 0,
+      // null keeps the old scoring rule for a chapter that was already in progress.
+      firstTryCount: resume ? (trip.firstTryCount ?? null) : 0,
       misses: resume && [1, 2].includes(trip.misses) ? trip.misses : 0,
       draft: resume && typeof trip.draft === 'string' ? trip.draft : '',
       feedback: null,      // null | 'correct' | 'wrong'
@@ -271,7 +274,7 @@
   function checkpoint() {
     progress.trip = {
       id: DATA.chapters[quiz.chapterIndex].id, step: quiz.index, draft: quiz.draft,
-      streak: quiz.streak, misses: quiz.misses, cheer: quiz.cheer
+      streak: quiz.streak, misses: quiz.misses, cheer: quiz.cheer, firstTryCount: quiz.firstTryCount
     };
     saveProgress();
   }
@@ -287,8 +290,15 @@
     return window.Practice.select(DATA.chapters[quiz.chapterIndex], quiz.index, practiceMode());
   }
 
+  function recordEnglishMiss() {
+    if (quiz.firstTryCount === null || quiz.misses) return;
+    quiz.misses = 1;
+    checkpoint();
+  }
+
   function retry(q) {
-    if (practiceMode() !== 'guided' && q.subject !== 'english') {
+    if (q.subject === 'english') recordEnglishMiss();
+    else if (practiceMode() !== 'guided') {
       quiz.misses++;
       if (quiz.misses === 2) {
         quiz.wrongOptions = {};
@@ -393,8 +403,6 @@
     var total = quiz.questions.length;
     var firstTry = !quiz.misses;
     var streak = firstTry ? quiz.cheer + 1 : 0;
-    quiz.cheer = streak;
-    checkpoint();
     var rider = app.querySelector('.rider');
     rider.style.left = step / total * 74 + '%';
     rider.classList.add('gallop');
@@ -591,6 +599,7 @@
         advance(q.word + ' = ' + q.meaning + '！');
         return;
       } else {
+        recordEnglishMiss();
         playWrong();
         encourage(lines.retry);
         var keep = 0;
@@ -635,6 +644,9 @@
   function nextQuestion() {
     if (!quiz || quiz.feedback !== 'correct') return;
     var motion = victories[lastVictory][1];
+    // Commit the score with the new checkpoint, so reloading the same question cannot count it twice.
+    quiz.cheer = quiz.misses ? 0 : quiz.cheer + 1;
+    if (!quiz.misses && quiz.firstTryCount !== null) quiz.firstTryCount++;
     if (quiz.index === quiz.questions.length - 1) {
       finishChapter();
     } else {
@@ -663,8 +675,9 @@
     progress.completed[ch.id] = true;
     saveProgress();
     view = { name: 'reward', chapterIndex: quiz.chapterIndex };
-    var perfect = quiz.cheer >= quiz.questions.length;
-    var starCount = quiz.cheer >= quiz.questions.length ? 3 : quiz.cheer >= Math.ceil(quiz.questions.length / 2) ? 2 : 1;
+    var score = quiz.firstTryCount ?? quiz.cheer;
+    var perfect = score >= quiz.questions.length;
+    var starCount = perfect ? 3 : score >= Math.ceil(quiz.questions.length / 2) ? 2 : 1;
     quiz = null;
     render();
     var card = app.querySelector('.hero-card');

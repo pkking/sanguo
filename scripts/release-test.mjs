@@ -117,6 +117,22 @@ async function compatibility(base) {
   assert.equal(resumed.trip.id, before.trip.id);
   assert.equal(resumed.trip.step, 1);
   assert.equal(resumed.trip.cheer, before.trip.cheer);
+  // 在旧档续玩的实际题位确认本地配音可播，避免浏览器朗读兜底掩盖索引错误。
+  const expected = await page.evaluate(() => {
+    const question = SANGUO_DATA.chapters[0].questions[1];
+    return VOICE_FILES[Narration.question(question)];
+  });
+  assert.match(expected, /^audio\/questions\/.+\.mp3$/);
+  await page.evaluate(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      HTMLMediaElement.prototype.play = play;
+      this.addEventListener('playing', () => { window.playedQuestion = this.currentSrc; }, { once: true });
+      return play.call(this);
+    };
+  });
+  await click('[data-action=speak-question]');
+  await page.waitForFunction(src => window.playedQuestion === src, new URL(expected, url).href);
   await solve(page);
   await click('.quiz-actions button');
   await page.reload();

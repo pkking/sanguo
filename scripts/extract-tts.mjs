@@ -17,6 +17,23 @@ function number(value) {
   return (n < 20 ? '' : digits[Math.floor(n / 10)]) + '十' + (digits[n % 10] || '').replace('零', '');
 }
 
+function addQuestion(text) {
+  const speaker = 'Serena';
+  const instruct = '像跟身边七岁的小朋友一对一讲三国故事，轻松亲切，用日常普通话自然地说。短词轻轻带过，和后面的话一口气说完，重点放在物品和人物上。最后真诚地问孩子，留一点好奇。';
+  // 调整合成输入，题库原文仍作索引。填空处不传答案给模型。
+  // 「……着」容易被模型补成带答案的动词，明确读出空位。
+  const spoken = text.replace(/\b2\s*(?=张|封|根|袋)/g, '两').replace(/\d+/g, number)
+    .replace(/\s+/g, '').replace(/kē/g, '科')
+    .replace(/（）(?=着)/g, '，空格，').replace(/（）、/g, '空格、')
+    .replace(/接着填：(.+)、（）。$/g, '$1。接下来填几？')
+    .replace(/（）/g, '……').replace('已有', '已经有')
+    .replace('种到三十棵还要几棵', '再种几棵就有三十棵')
+    .replace('营门的号码', '军营大门的号码')
+    .replace('宝盒的密码是：', '有一个宝盒，密码是');
+  const digest = createHash('sha256').update(JSON.stringify(['Qwen3-TTS-12Hz-1.7B-CustomVoice', spoken, speaker, instruct])).digest('hex').slice(0, 16);
+  jobs.set(text, { text, spoken, speaker, instruct, file: `audio/questions/${digest}.mp3` });
+}
+
 function add(text, group, sid, speed) {
   // 只调整合成输入。用同音字固定模型容易读错的声调，界面和索引保留原文。
   // 两个短词单独校音，hot 连读两遍，five 使用英式音色。
@@ -42,7 +59,7 @@ for (const chapter of SANGUO_DATA.chapters) {
       if (original.word) add(original.word, 'english', 0, 0.84);
     } else {
       for (const mode of ['normal', 'guided', 'challenge']) {
-        add(Narration.question(Practice.select(chapter, step, mode)), 'questions', 3, 0.91);
+        addQuestion(Narration.question(Practice.select(chapter, step, mode)));
       }
     }
   });

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中文题目试听 · Serena 1.7B</title>
+<style>
+body{margin:auto;max-width:720px;padding:0 16px 36px;color:#392c20;background:#fff9ed;font:17px/1.6 system-ui}header{position:sticky;top:0;background:#fff9ed;padding:8px 0}h1{margin:0 0 8px;font-size:22px}select,button{font:inherit;min-height:46px;border:1px solid #dbc4a6;border-radius:12px;color:inherit;background:white;padding:8px}label{font-size:15px}audio{display:block;width:100%;margin-top:8px}button{text-align:left;width:100%;margin-top:8px;padding:14px}small{color:#864523;display:block}button[aria-current]{border-color:#af5326;background:#ffe7bc}button:active{background:#ffe7bc}input{accent-color:#75411b}
+</style>
+<header><h1>中文题目试听 · Serena 1.7B</h1><select aria-label="章节"></select> <label><input type="checkbox"> 连续播放本章</label><audio controls></audio></header>
+<main></main>
+<script src="data.js"></script><script src="practice.js"></script><script src="narration.js"></script><script src="audio/manifest.js"></script>
+<script>
+const chapters = window.SANGUO_DATA.chapters;
+const select = document.querySelector('select'), list = document.querySelector('main'), audio = document.querySelector('audio');
+chapters.forEach((c,i)=>select.add(new Option(`${i+1} · ${c.title}`,i)));
+function render(){
+  audio.pause();audio.removeAttribute('src');audio.load();list.replaceChildren();
+  const chapter=chapters[select.value];
+  chapter.questions.forEach((q,i)=>{
+    if(q.subject==='english')return;
+    for(const [mode,label] of Object.entries({normal:'常规',guided:'基础',challenge:'挑战'})){
+      const item=Practice.select(chapter,i,mode);
+      if(mode!=='normal'&&item===q)continue;
+      const btn=document.createElement('button'),tag=document.createElement('small');
+      tag.textContent=`第 ${i+1} 题 · ${q.subject==='math'?'数学':'语文'} · ${label}`;
+      btn.append(tag,item.prompt);list.append(btn);
+      btn.onclick=()=>{
+        list.querySelector('[aria-current]')?.removeAttribute('aria-current');btn.setAttribute('aria-current','true');
+        audio.src=window.VOICE_FILES[Narration.question(item)];audio.play();
+      };
+    }
+  });
+}
+audio.onended=()=>{if(document.querySelector('input').checked)list.querySelector('[aria-current]')?.nextElementSibling?.click()};
+select.onchange=render;render();
+</script></html>

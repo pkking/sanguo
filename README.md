@@ -67,13 +67,20 @@ node scripts/validate.mjs
 
 ## 本地更新配音
 
-网页只用 `audio/` 下的 MP3 和 `manifest.js`，不需要安装模型。开发时在仓库根目录运行以下命令，用 Python 3.12、Node 和 [Kokoro 1.1 中文版](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0）生成语音。模型通过 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) 提供，首次下载约 348 MiB。把模型和 Python 环境放在仓库外。
+网页只用 `audio/` 下的 MP3 和 `manifest.js`，不需要安装模型。中文题目在本地用 [Qwen3-TTS 1.7B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) 的 Serena 音色生成，轻读短词，突出人物和物品。故事、英语与鼓励语沿用 [Kokoro 1.1 中文版](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)。两款模型均为 Apache-2.0 许可。仅核验现有音频时，安装第一组 Python 依赖即可，无需下载模型。开发环境和模型放在仓库外。
 
 ```bash
 TTS="$HOME/.cache/sanguo-tts"
 mkdir -p "$TTS"
 uv venv --python 3.12 "$TTS/venv"
 uv pip install --python "$TTS/venv/bin/python" sherpa-onnx==2.0.4 numpy lameenc==1.9.0 soundfile==0.14.0
+
+# 要生成中文题目时安装。以下为 Linux CPU 环境，模型约 4.5 GB。
+uv pip install --python "$TTS/venv/bin/python" torch==2.8.0+cpu torchaudio==2.8.0+cpu --index https://download.pytorch.org/whl/cpu
+uv pip install --python "$TTS/venv/bin/python" qwen-tts==0.1.1
+"$TTS/venv/bin/hf" download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice --local-dir "$TTS/qwen/large"
+
+# 要生成故事、英语或鼓励语时下载。
 curl -fL https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2 -o "$TTS/model.tar.bz2"
 tar -xjf "$TTS/model.tar.bz2" -C "$TTS"
 ```
@@ -81,11 +88,12 @@ tar -xjf "$TTS/model.tar.bz2" -C "$TTS"
 修改题目或 `narration.js` 后，运行下面两条命令。第一条只生成缺失的音频并更新索引，可以加 `--sample` 先试四种音色。第二条检查索引和每段音频能否解码，验证时不需要模型。
 
 ```bash
-"$TTS/venv/bin/python" scripts/generate-tts.py --model "$TTS/kokoro-multi-lang-v1_1"
+HF_HUB_OFFLINE=1 "$TTS/venv/bin/python" scripts/generate-tts.py --model "$TTS/kokoro-multi-lang-v1_1" --qwen-model "$TTS/qwen/large"
 "$TTS/venv/bin/python" scripts/generate-tts.py --check
 ```
 
-- 故事用 `zm_010`，中文题目用 `zf_001`，英语用 `af_maple`（`five` 用 `bf_vale`，`hot` 慢读两遍），鼓励语用 `zf_002`。`scripts/extract-tts.mjs` 处理数字、空格和多音字，`scripts/lexicon-en.txt` 补充英语读法。调整词典后需删除受影响的生成文件再生成，试听确认数字、人名和多音字后一起提交 MP3 和索引。
+- 中文题目按朗读文本、模型、音色和语气指令生成文件名。`--batch-size` 控制中文题目每批数量，默认 8。重新合成可能因批次或采样产生差异，请试听数字、人名、多音字、填空停顿和「把、在、对、给」等短词的连读。
+- 故事用 `zm_010`，英语用 `af_maple`（`five` 用 `bf_vale`，`hot` 慢读两遍），鼓励语用 `zf_002`。`scripts/extract-tts.mjs` 处理数字、空格和多音字，`scripts/lexicon-en.txt` 补充英语读法。调整词典后需删除受影响的生成文件再生成，试听确认数字、人名和多音字后一起提交 MP3 和索引。
 - 集齐英雄卡时默认播放合成祝贺语。如需换成爸爸的真人配音，把**允许公开播放**的成品放入 `audio/dad/final.mp3` 并重新生成索引。请勿提交私人原始录音或声音模型。
 - `sanguo-auto-voice` 只记录自动语音偏好，独立于游戏存档。网页不调用第三方语音 API。首次在线访问不会预下载整套 MP3，离线使用请保存完整目录。
 
